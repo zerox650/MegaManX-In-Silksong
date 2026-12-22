@@ -1,0 +1,962 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using BepInEx;
+using BepInEx.Logging;
+using GlobalEnums;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace MegaManXInSilksong;
+
+/// <summary>
+/// 【v140】不依赖 ModMenu 前置的设置入口：hook UIManager.Awake，把 "MegaManX" 按钮
+/// 插进原生 Options 菜单，点开后是与 ModMenu 版完全一致的四页设置（伤害/功能/能量/法术免疫）。
+/// 控件全部克隆游戏原生 MenuButton / MenuOptionHorizontal，导航、返回、手柄/键盘均走原生机制。
+///
+/// 去重：只要 ModMenu 已安装（插件目录存在其 DLL 或程序集已加载），本类不注入任何入口，
+/// 设置页完全交给 ModMenuSettings，避免 Options 里出现两个入口造成重叠。
+/// </summary>
+public static class NativeSettingsMenu
+{
+    private const string MODMENU_ID = "org.silksong-modding.modmenu";
+    private static ManualLogSource _log;
+    private static bool _injected;
+    private static bool _entryInstalled;
+
+    private static GameObject _screenTemplate;
+    private static GameObject _buttonTemplate;
+    private static GameObject _rowTemplate;
+    private static Transform _canvas;
+
+    private enum Page { Root, Damage, Toggle, Energy, AttackType }
+
+    private static readonly Stack<Page> _stack = new Stack<Page>();
+    private static readonly Dictionary<Page, MenuScreen> _screens = new Dictionary<Page, MenuScreen>();
+    private static MenuScreen _baseScreen;
+    private static MainMenuState _baseState;
+    private static GameObject _optionsEntryButton;
+    private static MenuButtonList _optionsList;
+
+    // 行高与滚动参数：所有行一次排布，超出屏幕时用 ScrollRect 滚动。
+    // 选中项变化时由 MenuScrollWatcher 自动把该项滚进可视区（键盘/手柄导航也能选到底）。
+    private const float RowHeight = 105f;
+    private const float RowTopY = -50f;
+
+    /// <summary>外部（UIGoBack patch）用来判断是否由本类接管返回键。</summary>
+    public static bool IsOpen => _stack.Count > 0;
+
+    /// <summary>
+    /// 调试用：tuning.json 的 settingsMenuForceNative=1 或环境变量
+    /// MEGAMANX_FORCE_NATIVE_MENU=1，可在装有 ModMenu 时强制走原生入口（会出现两个入口，仅用于测试）。
+    /// </summary>
+    private static bool ForceNative
+    {
+        get
+        {
+            try { if (TuningConfig.Values.settingsMenuForceNative == 1) return true; } catch { }
+            try { return Environment.GetEnvironmentVariable("MEGAMANX_FORCE_NATIVE_MENU") == "1"; }
+            catch { return false; }
+        }
+    }
+
+    public static void Initialize(ManualLogSource log)
+    {
+        if (log != null) _log = log;
+        TryInject(UIManager.instance);
+    }
+
+    private static float _firstTickRealtime = -1f;
+
+    /// <summary>主插件 Update 每帧调用：兼容热重载时 UIManager.Awake 已经发生过的情况。</summary>
+    public static void Tick()
+    {
+        if (_injected) return;
+        if (_firstTickRealtime < 0f) _firstTickRealtime = Time.realtimeSinceStartup;
+        // 装了 ModMenu 但反射注册失败（版本不匹配等）→ 8 秒后回退到原生入口，
+        // 避免"两个都没有"的情况。正常注册成功时不会走到这里。
+        if (ModMenuInstalled() && !ModMenuSettings.Registered &&
+            Time.realtimeSinceStartup - _firstTickRealtime > 8f)
+            _modMenuInstalledCache = false;
+        TryInject(UIManager.instance);
+    }
+
+    /// <summary>ModMenu 是否存在：以插件目录文件为准，避免加载顺序导致误判。</summary>
+    private static bool? _modMenuInstalledCache;
+
+    private static bool ModMenuInstalled()
+    {
+        if (ForceNative) return false;
+        if (_modMenuInstalledCache.HasValue) return _modMenuInstalledCache.Value;
+        bool found = false;
+        try
+        {
+            foreach (string f in Directory.GetFiles(Paths.PluginPath, "*.dll", SearchOption.AllDirectories))
+            {
+                string n = Path.GetFileName(f).ToLowerInvariant();
+                if (n == "silksong.modmenu.dll" || n.StartsWith("silksong.modmenu.") ||
+                    n == "modmenu.dll")
+                {
+                    found = true;
+                    break;
+                }
+            }
+        }
+        catch { }
+        if (!found)
+        {
+            try
+            {
+                found = AppDomain.CurrentDomain.GetAssemblies().Any(a =>
+                    a.GetName().Name == "Silksong.ModMenu" || a.GetName().Name == "ModMenu");
+            }
+            catch { }
+        }
+        _modMenuInstalledCache = found;
+        return found;
+    }
+
+    private static void TryInject(UIManager ui)
+    {
+        if (_injected || ui == null) return;
+        // 装了 ModMenu → 只走 ModMenu，原生入口不注入，避免菜单重叠
+        if (ModMenuInstalled())
+        {
+            _injected = true;
+            _log?.LogInfo("[NativeSettings] 检测到 ModMenu，设置入口交由 Mod Options 提供（原生入口已跳过）");
+            return;
+        }
+        try
+        {
+            _canvas = ui.gameObject.transform.Find("UICanvas");
+            if (_canvas == null) return;
+            var optionsScreen = ui.optionsMenuScreen;
+            if (optionsScreen == null) return;
+
+            BuildTemplates(optionsScreen);
+            InstallOptionsEntry(optionsScreen);
+            _injected = true;
+            _log?.LogInfo("[NativeSettings] 已注入原生 Options → MegaManX 设置入口（无前置）");
+        }
+        catch (Exception e)
+        {
+            _log?.LogWarning($"[NativeSettings] 注入失败（不影响 mod 本体）: {e.Message}");
+        }
+    }
+
+    private static void BuildTemplates(MenuScreen optionsScreen)
+    {
+        if (_screenTemplate == null)
+        {
+            // 用主 Options 屏幕做模板（和 ModMenu 一样），不要用 GameOptionsMenuScreen——
+            // 后者自带左右两列游戏选项，清不干净就会和设置页叠在一起。
+            _screenTemplate = UnityEngine.Object.Instantiate(optionsScreen.gameObject);
+            _screenTemplate.SetActive(false);
+            _screenTemplate.name = "MegaManXSettingsScreenTemplate";
+            UnityEngine.Object.DontDestroyOnLoad(_screenTemplate);
+        }
+        if (_buttonTemplate == null)
+        {
+            // 关键：必须克隆 GameOptions【容器】而不是单独按钮。
+            // 原生 Content 用布局组管理这些容器；单独按钮直接挂 Content 会落在屏幕外，
+            // 表现为“日志显示注入成功但选项里看不到入口”。与 ModMenu 的做法保持一致。
+            var container = optionsScreen.transform.Find("Content/GameOptions");
+            if (container == null) throw new Exception("找不到 Options 的 GameOptions 容器");
+            _buttonTemplate = UnityEngine.Object.Instantiate(container.gameObject);
+            _buttonTemplate.SetActive(false);
+            _buttonTemplate.name = "MegaManXButtonContainerTemplate";
+            var rt = _buttonTemplate.GetComponent<RectTransform>();
+            if (rt != null) rt.sizeDelta = Vector2.zero;
+            UnityEngine.Object.DontDestroyOnLoad(_buttonTemplate);
+        }
+        if (_rowTemplate == null)
+        {
+            var row = _canvas.Find("GameOptionsMenuScreen/Content/CamShakeSetting");
+            if (row == null) throw new Exception("找不到 CamShakeSetting 行模板");
+            _rowTemplate = UnityEngine.Object.Instantiate(row.gameObject);
+            _rowTemplate.SetActive(false);
+            _rowTemplate.name = "MegaManXRowTemplate";
+            // 与 ModMenu 一致：原生子节点叫 CamShakePopupOption，必须改名成 ValueChoice，
+            // 否则 AddIntRow/AddToggleRow 找不到 MenuOptionHorizontal，整行会残留原生标签和数值。
+            var choiceChild = _rowTemplate.transform.Find("CamShakePopupOption");
+            if (choiceChild != null) choiceChild.name = "ValueChoice";
+            UnityEngine.Object.DontDestroyOnLoad(_rowTemplate);
+        }
+    }
+
+    /// <summary>从原生 GameOptions 容器模板创建一个按钮行，返回其 MenuButton。</summary>
+    private static MenuButton CreateButton(Transform parent, string label, Action onClick,
+        List<Selectable> selectables)
+    {
+        var container = UnityEngine.Object.Instantiate(_buttonTemplate);
+        container.name = label;
+        container.transform.SetParent(parent, false);
+        container.SetActive(true);
+
+        var btn = container.transform.Find("GameOptionsButton");
+        if (btn == null) throw new Exception("按钮容器缺少 GameOptionsButton");
+        var auto = btn.GetComponent<AutoLocalizeTextUI>();
+        if (auto != null) { auto.enabled = false; UnityEngine.Object.Destroy(auto); }
+        var textObj = btn.Find("Menu Button Text");
+        if (textObj != null)
+        {
+            var scale = textObj.GetComponent<ChangeTextFontScaleOnHandHeld>();
+            if (scale != null) { scale.enabled = false; UnityEngine.Object.Destroy(scale); }
+            foreach (var t in textObj.GetComponents<Text>()) t.text = label;
+        }
+        var mb = btn.GetComponent<MenuButton>();
+        if (mb == null) throw new Exception("入口按钮缺少 MenuButton 组件");
+        // 关键：克隆按钮自带原生 EventTrigger（原本指向「游戏」等子菜单）。
+        // 不清掉的话，点 MegaManX 入口会同时触发原生跳转，导致底下叠着游戏选项页。
+        var et = btn.GetComponent<EventTrigger>();
+        if (et != null)
+        {
+            et.triggers.Clear();
+            foreach (var type in new[] { EventTriggerType.Submit, EventTriggerType.PointerClick })
+            {
+                var entry = new EventTrigger.Entry { eventID = type };
+                entry.callback.AddListener(_ => onClick());
+                et.triggers.Add(entry);
+            }
+        }
+        mb.OnSubmitPressed = new UnityEvent();
+        if (selectables != null) selectables.Add(mb);
+        return mb;
+    }
+
+    private static void InstallOptionsEntry(MenuScreen optionsScreen)
+    {
+        if (_entryInstalled) return;
+        var content = optionsScreen.transform.Find("Content");
+        if (content == null) throw new Exception("Options 缺少 Content");
+        var mb = CreateButton(content, "MegaManX 设置", () => Open(Page.Root), null);
+
+        _entryInstalled = true;
+        _optionsEntryButton = mb.gameObject;
+
+        _optionsList = optionsScreen.GetComponent<MenuButtonList>();
+        if (_optionsList != null)
+        {
+            var entries = new List<MenuButtonList.Entry>();
+            if (_optionsList.entries != null) entries.AddRange(_optionsList.entries);
+            // 与 ModMenu 一致：插在 Back 之前的第 5 项
+            int idx = Mathf.Min(5, entries.Count);
+            entries.Insert(idx, new MenuButtonList.Entry { selectable = mb });
+            _optionsList.entries = entries.ToArray();
+            _optionsList.SetupActive();
+            // Content 不是布局组，每个容器的 anchoredPosition 是烘焙死的；
+            // 克隆模板默认都落在 -50，必须自己挪到最后一个选项下面，否则和「游戏」重叠。
+            var entryRect = mb.transform.parent as RectTransform;
+            if (entryRect != null)
+            {
+                float y = -50f;
+                foreach (Transform c in content)
+                {
+                    if (c == entryRect) continue;
+                    var cr = c as RectTransform;
+                    if (cr != null && cr.anchoredPosition.y < 0f)
+                        y = Mathf.Min(y, cr.anchoredPosition.y - 105f);
+                }
+                entryRect.anchoredPosition = new Vector2(entryRect.anchoredPosition.x, y);
+            }
+            _log?.LogInfo($"[NativeSettings] 入口已插入 idx={idx} entries={entries.Count} parent={mb.transform.parent.name} anchored={entryRect?.anchoredPosition}");
+            foreach (Transform c in content)
+            {
+                var cr = c as RectTransform;
+                _log?.LogInfo($"[NativeSettings] content child={c.name} active={c.gameObject.activeSelf} anchored={cr?.anchoredPosition} size={cr?.sizeDelta}");
+            }
+        }
+    }
+
+    // ---------------- 页面构建 ----------------
+
+    private static MenuScreen BuildScreen(Page page, string title, List<Selectable> selectables)
+    {
+        var go = UnityEngine.Object.Instantiate(_screenTemplate);
+        go.name = "MegaManXSettings_" + page;
+        go.transform.SetParent(_canvas, false);
+        go.SetActive(true);
+
+        // 只保留 Title / Controls / Content，其他任何原生列（如 GameOptions 的左右列）一律删除。
+        for (int i = go.transform.childCount - 1; i >= 0; i--)
+        {
+            var child = go.transform.GetChild(i);
+            if (child.name != "Title" && child.name != "Controls" && child.name != "Content")
+                UnityEngine.Object.DestroyImmediate(child.gameObject);
+        }
+
+        var cg = go.GetComponent<CanvasGroup>();
+        if (cg != null) { cg.alpha = 0f; cg.interactable = false; }
+
+        var titleText = go.transform.Find("Title")?.GetComponent<Text>();
+        if (titleText != null)
+        {
+            var auto = titleText.GetComponent<AutoLocalizeTextUI>();
+            if (auto != null) { auto.enabled = false; UnityEngine.Object.Destroy(auto); }
+            // 原生 Title 上可能挂了多个 Text（本地化叠层），全部改写，避免「游戏选项」残留。
+            foreach (var t in titleText.GetComponents<Text>()) t.text = title;
+        }
+
+        var content = go.transform.Find("Content");
+        if (content == null) throw new Exception("设置页缺少 Content");
+        // 必须立即销毁，Destroy 是延迟到帧末；ShowMenu 的淡入期间旧行仍会渲染，造成重叠。
+        for (int i = content.childCount - 1; i >= 0; i--)
+            UnityEngine.Object.DestroyImmediate(content.GetChild(i).gameObject);
+
+        // 照搬 ModMenu 的 ScrollPane 结构：Content(scrollPane) → Viewport(Image+RectMask2D) → ScrollContent。
+        // ScrollRect 挂在 Content 上，viewport=Viewport，content=ScrollContent(pivot 0.5,1, 顶部锚点)。
+        // 行相对 ScrollContent 顶部往下排，ScrollRect 移动 ScrollContent.anchoredPosition 实现滚动。
+        var contentRT = content as RectTransform;
+        for (int i = content.childCount - 1; i >= 0; i--)
+            UnityEngine.Object.DestroyImmediate(content.GetChild(i).gameObject);
+
+        // 原生 Options 的 Content 本身高度是 0（子项全靠绝对坐标摆位），
+        // 所以不能 anchorMin=0/anchorMax=1 拉伸——那会得到 viewport.height=0，
+        // RectMask2D 会把所有行全部裁掉，表现为"设置页标题在、内容全空"。
+        // 这里改成中心顶部锚点 + 显式高度，和游戏实际分辨率对齐。
+        var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+        viewport.transform.SetParent(content, false);
+        // 原生 Content 带布局组，会把直接子项的 sizeDelta.y 重置成 0。
+        // 必须让 Viewport 完全脱离布局控制，否则 RectMask2D 高度恒为 0、内容全被裁掉。
+        var vpLayout = viewport.AddComponent<LayoutElement>();
+        vpLayout.ignoreLayout = true;
+        vpLayout.minHeight = 760f;
+        vpLayout.preferredHeight = 760f;
+        viewport.GetComponent<Image>().color = Color.clear;
+        var vpRT = viewport.GetComponent<RectTransform>();
+        vpRT.anchorMin = new Vector2(0.5f, 1f);
+        vpRT.anchorMax = new Vector2(0.5f, 1f);
+        vpRT.pivot = new Vector2(0.5f, 1f);
+        // 第一行从原生选项的 -50 起始，避免压到标题。
+        vpRT.anchoredPosition = new Vector2(0f, -50f);
+        float viewW = contentRT != null && contentRT.rect.width > 100f ? contentRT.rect.width : 1920f;
+        vpRT.sizeDelta = new Vector2(viewW, 760f);
+        _log?.LogInfo($"[NativeSettings] SET viewport size={vpRT.sizeDelta}");
+
+        var scrollContent = new GameObject("ScrollContent", typeof(RectTransform), typeof(Image));
+        scrollContent.transform.SetParent(viewport.transform, false);
+        scrollContent.GetComponent<Image>().color = Color.clear;
+        var scr = scrollContent.GetComponent<RectTransform>();
+        scr.anchorMin = new Vector2(0.5f, 1f);
+        scr.anchorMax = new Vector2(0.5f, 1f);
+        scr.pivot = new Vector2(0.5f, 1f);
+        scr.anchoredPosition = Vector2.zero;
+        scr.sizeDelta = new Vector2(viewW, RowHeight);
+
+        var scroll = content.GetComponent<ScrollRect>();
+        if (scroll == null) scroll = content.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = vpRT;
+        scroll.content = scr;
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.inertia = false;
+        scroll.scrollSensitivity = 80f;
+        scroll.verticalNormalizedPosition = 1f;
+
+        var scrollWatcher = go.AddComponent<MenuScrollWatcher>();
+        scrollWatcher.Init(scroll, vpRT, scr);
+
+        vpRT.ForceUpdateRectTransforms();
+        scr.ForceUpdateRectTransforms();
+        _log?.LogInfo($"[NativeSettings] viewport rect={vpRT.rect} pivot={vpRT.pivot} contentPivot={scr.pivot} size={vpRT.sizeDelta}");
+
+        var back = go.transform.Find("Controls/ApplyButton")?.GetComponent<MenuButton>();
+        var screen = go.GetComponent<MenuScreen>();
+        if (back != null)
+        {
+            var auto = back.GetComponent<AutoLocalizeTextUI>();
+            if (auto != null) { auto.enabled = false; UnityEngine.Object.Destroy(auto); }
+            var btObj = back.transform.Find("Menu Button Text");
+            if (btObj != null)
+                foreach (var t in btObj.GetComponents<Text>()) t.text = "返回";
+            var backEt = back.GetComponent<EventTrigger>();
+            if (backEt != null)
+            {
+                backEt.triggers.Clear();
+                foreach (var type in new[] { EventTriggerType.Submit, EventTriggerType.PointerClick })
+                {
+                    var entry = new EventTrigger.Entry { eventID = type };
+                    entry.callback.AddListener(_ => Back());
+                    backEt.triggers.Add(entry);
+                }
+            }
+            back.OnSubmitPressed = new UnityEvent();
+            if (screen != null) screen.backButton = back;
+            selectables.Add(back);
+        }
+
+        var list = go.GetComponent<MenuButtonList>();
+        if (list == null) list = go.AddComponent<MenuButtonList>();
+        list.entries = selectables.Select(s => new MenuButtonList.Entry { selectable = s }).ToArray();
+
+        return screen;
+    }
+
+    private static void AddButtonRow(Transform content, string label, Action onClick,
+        List<Selectable> selectables)
+    {
+        CreateButton(content, label, onClick, selectables);
+    }
+
+    /// <summary>对齐 ModMenu 的行样式：去掉手柄字体缩放组件、改写模板残留的说明文本。</summary>
+    private static void CleanRow(Transform choiceRoot, string description)
+    {
+        foreach (var path in new[] { "Menu Option Label", "Menu Option Text", "Description" })
+        {
+            var t = choiceRoot.Find(path);
+            if (t == null) continue;
+            var scale = t.GetComponent<ChangeTextFontScaleOnHandHeld>();
+            if (scale != null) { scale.enabled = false; UnityEngine.Object.Destroy(scale); }
+        }
+        var desc = choiceRoot.Find("Description")?.GetComponent<Text>();
+        if (desc != null) desc.text = description;
+    }
+
+    private static void AddIntRow(Transform content, string label, Func<int> get, Action<int> set,
+        int min, int max, List<Selectable> selectables)
+    {
+        var go = UnityEngine.Object.Instantiate(_rowTemplate);
+        go.name = label;
+        go.transform.SetParent(content, false);
+        go.SetActive(true);
+
+        var choice = go.transform.Find("ValueChoice")?.GetComponent<MenuOptionHorizontal>();
+        if (choice == null)
+        {
+            _log?.LogWarning($"[NativeSettings] 设置行缺少 MenuOptionHorizontal: {label}");
+            return;
+        }
+
+        var setting = choice.GetComponent<MenuSetting>();
+        if (setting != null) { setting.enabled = false; UnityEngine.Object.Destroy(setting); }
+
+        int lo = Mathf.Max(min, 0);
+        int cur = Mathf.Clamp(get(), lo, max);
+        var options = new string[max - lo + 1];
+        for (int i = 0; i < options.Length; i++) options[i] = (lo + i).ToString();
+
+        choice.optionList = options;
+        choice.selectedOptionIndex = cur - lo;
+        choice.localizeText = false;
+        choice.menuSetting = null;
+        choice.applyButton = null;
+        choice.refreshListOnChange = null;
+        choice.applySettingOn = MenuOptionHorizontal.ApplyOnType.Scroll;
+
+        CleanRow(choice.transform, "左右键调整 / 直接输入数字");
+        var labelText = choice.transform.Find("Menu Option Label")?.GetComponent<Text>();
+        if (labelText != null) labelText.text = label;
+        // 关键：改了 optionList/index 后 native 的 UpdateText 只有 OnEnable 才跑一次，
+        // 这里直接写 optionText，否则残留模板原值（如"开启"）。
+        if (choice.optionText != null) choice.optionText.text = options[cur - lo];
+        var align = choice.optionText != null ? choice.optionText.GetComponent<FixVerticalAlign>() : null;
+        if (align != null) align.AlignText();
+
+        var watcher = go.AddComponent<SettingRowWatcher>();
+        int baseValue = lo;
+        watcher.InitNumeric(choice, idx => { set(baseValue + idx); TuningConfig.SaveSettings(); }, lo, max);
+        selectables.Add(choice);
+    }
+
+    private static void AddToggleRow(Transform content, string label, Func<int> get, Action<int> set,
+        List<Selectable> selectables)
+    {
+        var go = UnityEngine.Object.Instantiate(_rowTemplate);
+        go.name = label;
+        go.transform.SetParent(content, false);
+        go.SetActive(true);
+
+        var choice = go.transform.Find("ValueChoice")?.GetComponent<MenuOptionHorizontal>();
+        if (choice == null) return;
+        var setting = choice.GetComponent<MenuSetting>();
+        if (setting != null) { setting.enabled = false; UnityEngine.Object.Destroy(setting); }
+
+        choice.optionList = new[] { "关", "开" };
+        choice.selectedOptionIndex = get() == 1 ? 1 : 0;
+        choice.localizeText = false;
+        choice.menuSetting = null;
+        choice.applyButton = null;
+        choice.refreshListOnChange = null;
+        choice.applySettingOn = MenuOptionHorizontal.ApplyOnType.Scroll;
+
+        CleanRow(choice.transform, "当前: " + (choice.selectedOptionIndex == 1 ? "开" : "关"));
+        var labelText = choice.transform.Find("Menu Option Label")?.GetComponent<Text>();
+        if (labelText != null) labelText.text = label;
+        if (choice.optionText != null) choice.optionText.text = choice.selectedOptionIndex == 1 ? "开" : "关";
+        var align2 = choice.optionText != null ? choice.optionText.GetComponent<FixVerticalAlign>() : null;
+        if (align2 != null) align2.AlignText();
+
+        var watcher = go.AddComponent<SettingRowWatcher>();
+        watcher.Init(choice, v => { set(v); TuningConfig.SaveSettings(); });
+        selectables.Add(choice);
+    }
+
+    private static void AddLabelRow(Transform content, string label)
+    {
+        var go = UnityEngine.Object.Instantiate(_rowTemplate);
+        go.name = "Label_" + label;
+        go.transform.SetParent(content, false);
+        go.SetActive(true);
+        var choice = go.transform.Find("ValueChoice");
+        if (choice != null) choice.gameObject.SetActive(false);
+        var labelText = choice.transform.Find("Menu Option Label")?.GetComponent<Text>();
+        if (labelText != null) labelText.text = label;
+    }
+
+    private static MenuScreen BuildPage(Page page)
+    {
+        var sels = new List<Selectable>();
+        string title;
+        switch (page)
+        {
+            case Page.Root:
+                title = "MegaManX 设置";
+                var root = new List<Selectable>();
+                // 先占位，BuildScreen 会创建 Content，之后再添加按钮
+                var rootScreen = BuildScreen(page, title, root);
+                var rootContent = rootScreen.transform.Find("Content/Viewport/ScrollContent");
+                AddButtonRow(rootContent, "伤害设置", () => Open(Page.Damage), root);
+                AddButtonRow(rootContent, "功能开关", () => Open(Page.Toggle), root);
+                AddButtonRow(rootContent, "能量设置", () => Open(Page.Energy), root);
+                AddButtonRow(rootContent, "法术免疫怪处理", () => Open(Page.AttackType), root);
+                RefreshEntries(rootScreen, root);
+                return rootScreen;
+
+            case Page.Damage:
+                title = "伤害设置";
+                var dmg = new List<Selectable>();
+                var dmgScreen = BuildScreen(page, title, dmg);
+                var dc = dmgScreen.transform.Find("Content/Viewport/ScrollContent");
+                AddIntRow(dc, "X 普通弹伤害", () => TuningConfig.Values.xBusterNormalDamage, x => TuningConfig.Values.xBusterNormalDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "X 一蓄伤害", () => TuningConfig.Values.xCharge1Damage, x => TuningConfig.Values.xCharge1Damage = x, 0, 999, dmg);
+                AddIntRow(dc, "X 二蓄伤害(裸X/猎鹰)", () => TuningConfig.Values.xCharge2Damage, x => TuningConfig.Values.xCharge2Damage = x, 0, 999, dmg);
+                AddIntRow(dc, "终极甲二蓄伤害", () => TuningConfig.Values.xUltimateCharge2Damage, x => TuningConfig.Values.xUltimateCharge2Damage = x, 0, 999, dmg);
+                AddIntRow(dc, "影甲月牙伤害", () => TuningConfig.Values.shadowMoonDamage, x => TuningConfig.Values.shadowMoonDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "Zero 光剑伤害", () => TuningConfig.Values.zeroSaberDamage, x => TuningConfig.Values.zeroSaberDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "天星击伤害", () => TuningConfig.Values.novaStrikeDamage, x => TuningConfig.Values.novaStrikeDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "円光輪每颗伤害", () => TuningConfig.Values.shadowEnkourinDamage, x => TuningConfig.Values.shadowEnkourinDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "猎鹰千兆飞矛伤害", () => TuningConfig.Values.falconGigaSpearDamage, x => TuningConfig.Values.falconGigaSpearDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "Zero 必杀每发伤害", () => TuningConfig.Values.gigaDamage, x => TuningConfig.Values.gigaDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "离子球伤害", () => TuningConfig.Values.plasmaBallDamage, x => TuningConfig.Values.plasmaBallDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "飞行盾接触伤害", () => TuningConfig.Values.falconShieldContactDamage, x => TuningConfig.Values.falconShieldContactDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "X 最大生命", () => TuningConfig.Values.xMaxHp, x => TuningConfig.Values.xMaxHp = x, 1, 20, dmg);
+                AddIntRow(dc, "裸X天星击伤害", () => TuningConfig.Values.bareXNovaDamage, x => TuningConfig.Values.bareXNovaDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "终极甲入场爆发伤害", () => TuningConfig.Values.ultimateEntryBurstDamage, x => TuningConfig.Values.ultimateEntryBurstDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "幻梦零 绿月牙伤害", () => TuningConfig.Values.genmuWaveDamage, x => TuningConfig.Values.genmuWaveDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "幻梦零 空圆斩伤害", () => TuningConfig.Values.genmuCircleWaveDamage, x => TuningConfig.Values.genmuCircleWaveDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "幻梦零 全屏剑气伤害", () => TuningConfig.Values.genmuFullscreenDamage, x => TuningConfig.Values.genmuFullscreenDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "幻梦零 蓄力剑气伤害", () => TuningConfig.Values.genmuChargedWaveDamage, x => TuningConfig.Values.genmuChargedWaveDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "幻梦零 必杀剑气伤害", () => TuningConfig.Values.genmuGigaWaveDamage, x => TuningConfig.Values.genmuGigaWaveDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "天照霸 每柱伤害", () => TuningConfig.Values.tenshouhaPillarDamage, x => TuningConfig.Values.tenshouhaPillarDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "升龙 火灼烧每跳", () => TuningConfig.Values.uppercutFireDotTickDamage, x => TuningConfig.Values.uppercutFireDotTickDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "升龙 电击每跳", () => TuningConfig.Values.uppercutElectricDotTickDamage, x => TuningConfig.Values.uppercutElectricDotTickDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "受击伤害缩放(%)", () => Mathf.RoundToInt(TuningConfig.Values.xHurtDamageScale * 100f), x => TuningConfig.Values.xHurtDamageScale = x / 100f, 0, 500, dmg);
+                AddIntRow(dc, "円光轮旧倍率(%)", () => Mathf.RoundToInt(TuningConfig.Values.shadowEnkourinDamageMul * 100f), x => TuningConfig.Values.shadowEnkourinDamageMul = x / 100f, 0, 1000, dmg);
+                AddIntRow(dc, "千兆飞矛旧倍率(%)", () => Mathf.RoundToInt(TuningConfig.Values.falconGigaSpearDamageMul * 100f), x => TuningConfig.Values.falconGigaSpearDamageMul = x / 100f, 0, 1000, dmg);
+                RefreshEntries(dmgScreen, dmg);
+                return dmgScreen;
+
+            case Page.Toggle:
+                title = "功能开关";
+                var tg = new List<Selectable>();
+                var tgScreen = BuildScreen(page, title, tg);
+                var tc = tgScreen.transform.Find("Content/Viewport/ScrollContent");
+                AddToggleRow(tc, "影甲手里剑", () => TuningConfig.Values.shadowShurikenEnabled, x => TuningConfig.Values.shadowShurikenEnabled = x, tg);
+                AddToggleRow(tc, "影甲月牙", () => TuningConfig.Values.shadowMoonEnabled, x => TuningConfig.Values.shadowMoonEnabled = x, tg);
+                AddToggleRow(tc, "影甲攀墙不下滑", () => TuningConfig.Values.shadowWallClingNoSlide, x => TuningConfig.Values.shadowWallClingNoSlide = x, tg);
+                AddToggleRow(tc, "影甲尖刺免疫", () => TuningConfig.Values.shadowSpikeImmunity, x => TuningConfig.Values.shadowSpikeImmunity = x, tg);
+                AddToggleRow(tc, "影甲禁空冲", () => TuningConfig.Values.shadowDisableAirDash, x => TuningConfig.Values.shadowDisableAirDash = x, tg);
+                AddToggleRow(tc, "换人时停", () => TuningConfig.Values.switchFreezeEnabled, x => TuningConfig.Values.switchFreezeEnabled = x, tg);
+                AddToggleRow(tc, "影甲蓄力挥剑", () => TuningConfig.Values.shadowChargeSaber, x => TuningConfig.Values.shadowChargeSaber = x, tg);
+                AddToggleRow(tc, "影甲円光輪", () => TuningConfig.Values.shadowEnkourin, x => TuningConfig.Values.shadowEnkourin = x, tg);
+                AddToggleRow(tc, "受击伤害同步原作", () => TuningConfig.Values.xHurtDamageSyncNative, x => TuningConfig.Values.xHurtDamageSyncNative = x, tg);
+                AddToggleRow(tc, "受击视觉反馈", () => TuningConfig.Values.xHurtVisualEnabled, x => TuningConfig.Values.xHurtVisualEnabled = x, tg);
+                AddToggleRow(tc, "受击击退", () => TuningConfig.Values.xHurtKnockbackEnabled, x => TuningConfig.Values.xHurtKnockbackEnabled = x, tg);
+                AddToggleRow(tc, "受击顿帧", () => TuningConfig.Values.xHurtFreezeEnabled, x => TuningConfig.Values.xHurtFreezeEnabled = x, tg);
+                AddToggleRow(tc, "受击粒子/特效", () => TuningConfig.Values.xHurtParticleEnabled, x => TuningConfig.Values.xHurtParticleEnabled = x, tg);
+                AddToggleRow(tc, "受击原生TAKE_HIT", () => TuningConfig.Values.xHurtNativeTakeHit, x => TuningConfig.Values.xHurtNativeTakeHit = x, tg);
+                AddToggleRow(tc, "受击震屏", () => TuningConfig.Values.xHurtCameraShake, x => TuningConfig.Values.xHurtCameraShake = x, tg);
+                AddToggleRow(tc, "无限蓄力(终极甲)", () => TuningConfig.Values.ultimateInfiniteCharge, x => TuningConfig.Values.ultimateInfiniteCharge = x, tg);
+                AddToggleRow(tc, "猎鹰飞行", () => TuningConfig.Values.falconFlightEnabled, x => TuningConfig.Values.falconFlightEnabled = x, tg);
+                AddToggleRow(tc, "猎鹰无限飞行", () => TuningConfig.Values.falconFlightUnlimited, x => TuningConfig.Values.falconFlightUnlimited = x, tg);
+                AddToggleRow(tc, "猎鹰千兆必杀", () => TuningConfig.Values.falconGigaEnabled, x => TuningConfig.Values.falconGigaEnabled = x, tg);
+                AddToggleRow(tc, "飞行盾接触伤害", () => TuningConfig.Values.falconShieldContactDamageEnabled, x => TuningConfig.Values.falconShieldContactDamageEnabled = x, tg);
+                AddToggleRow(tc, "天星击", () => TuningConfig.Values.novaStrikeEnabled, x => TuningConfig.Values.novaStrikeEnabled = x, tg);
+                AddToggleRow(tc, "升龙斩", () => TuningConfig.Values.uppercutEnabled, x => TuningConfig.Values.uppercutEnabled = x, tg);
+                AddToggleRow(tc, "Zero 必杀", () => TuningConfig.Values.zeroGigaEnabled, x => TuningConfig.Values.zeroGigaEnabled = x, tg);
+                AddToggleRow(tc, "下劈Pogo", () => TuningConfig.Values.downSlashEnabled, x => TuningConfig.Values.downSlashEnabled = x, tg);
+                AddToggleRow(tc, "X8血条", () => TuningConfig.Values.x8HudEnabled, x => TuningConfig.Values.x8HudEnabled = x, tg);
+                AddToggleRow(tc, "隐藏原生HUD", () => TuningConfig.Values.x8HudHideNative, x => TuningConfig.Values.x8HudHideNative = x, tg);
+                AddToggleRow(tc, "双死切回大黄蜂", () => TuningConfig.Values.deathReturnHornetOnBothDown, x => TuningConfig.Values.deathReturnHornetOnBothDown = x, tg);
+                AddToggleRow(tc, "蒸汽只扣血不传送", () => TuningConfig.Values.steamDamageOnlyNoTeleport, x => TuningConfig.Values.steamDamageOnlyNoTeleport = x, tg);
+                if (TuningConfig.Values.energyCheatUnlocked == 1)
+                {
+                    AddLabelRow(tc, "★ 秘籍已开启");
+                    AddToggleRow(tc, "无限能量", () => TuningConfig.Values.energyInfinite, x => TuningConfig.Values.energyInfinite = x, tg);
+                }
+                RefreshEntries(tgScreen, tg);
+                return tgScreen;
+
+            case Page.Energy:
+                title = "能量设置";
+                var en = new List<Selectable>();
+                var enScreen = BuildScreen(page, title, en);
+                var ec = enScreen.transform.Find("Content/Viewport/ScrollContent");
+                AddIntRow(ec, "能量上限", () => TuningConfig.Values.energyMax, x => TuningConfig.Values.energyMax = x, 1, 999, en);
+                AddIntRow(ec, "进游戏默认能量", () => Mathf.RoundToInt(TuningConfig.Values.energyStart), x => TuningConfig.Values.energyStart = x, 0, 999, en);
+                AddIntRow(ec, "自然回复门槛", () => Mathf.RoundToInt(TuningConfig.Values.energyRegenCap), x => TuningConfig.Values.energyRegenCap = x, 0, 999, en);
+                AddIntRow(ec, "每秒回复", () => Mathf.RoundToInt(TuningConfig.Values.energyRegenPerSec), x => TuningConfig.Values.energyRegenPerSec = x, 0, 99, en);
+                AddIntRow(ec, "命中回能(普通)", () => Mathf.RoundToInt(TuningConfig.Values.hitEnergyGain), x => TuningConfig.Values.hitEnergyGain = x, 0, 99, en);
+                AddIntRow(ec, "命中回能(终甲)", () => Mathf.RoundToInt(TuningConfig.Values.ultimateHitGain), x => TuningConfig.Values.ultimateHitGain = x, 0, 99, en);
+                AddIntRow(ec, "换甲消耗", () => Mathf.RoundToInt(TuningConfig.Values.armorSwitchCost), x => TuningConfig.Values.armorSwitchCost = x, 0, 99, en);
+                AddIntRow(ec, "换终甲消耗", () => Mathf.RoundToInt(TuningConfig.Values.ultimateSwitchCost), x => TuningConfig.Values.ultimateSwitchCost = x, 0, 99, en);
+                AddIntRow(ec, "换终甲门槛(需>)", () => Mathf.RoundToInt(TuningConfig.Values.ultimateUnlockEnergy), x => TuningConfig.Values.ultimateUnlockEnergy = x, 0, 999, en);
+                AddIntRow(ec, "终甲每秒消耗", () => Mathf.RoundToInt(TuningConfig.Values.ultimateDrainPerSec), x => TuningConfig.Values.ultimateDrainPerSec = x, 0, 99, en);
+                AddIntRow(ec, "飞行每秒消耗", () => Mathf.RoundToInt(TuningConfig.Values.falconFlightDrainPerSec), x => TuningConfig.Values.falconFlightDrainPerSec = x, 0, 99, en);
+                AddIntRow(ec, "飞行盾命中消耗", () => Mathf.RoundToInt(TuningConfig.Values.falconShieldHitCost), x => TuningConfig.Values.falconShieldHitCost = x, 0, 99, en);
+                AddIntRow(ec, "猎鹰千兆消耗", () => TuningConfig.Values.falconGigaCost, x => TuningConfig.Values.falconGigaCost = x, 0, 99, en);
+                AddIntRow(ec, "忍者千兆消耗", () => TuningConfig.Values.shadowGigaCost, x => TuningConfig.Values.shadowGigaCost = x, 0, 99, en);
+                AddIntRow(ec, "Zero特武消耗", () => TuningConfig.Values.zeroSpecialCost, x => TuningConfig.Values.zeroSpecialCost = x, 0, 99, en);
+                AddLabelRow(ec, "秘籍: 按 ↑↑↓↓←→←→ 开/关无限能量");
+                RefreshEntries(enScreen, en);
+                return enScreen;
+
+            default:
+                title = "法术免疫怪处理";
+                var at = new List<Selectable>();
+                var atScreen = BuildScreen(page, title, at);
+                var ac = atScreen.transform.Find("Content/Viewport/ScrollContent");
+                AddIntRow(ac, "模式(0智能 1强制法术 2旧行为)",
+                    () => TuningConfig.Values.attackTypeVsNailImmune,
+                    x => TuningConfig.Values.attackTypeVsNailImmune = x, 0, 2, at);
+                AddLabelRow(ac, "0智能=只对免疫怪用法术(推荐); 1=全用法术; 2=始终骨钉");
+                RefreshEntries(atScreen, at);
+                return atScreen;
+        }
+    }
+
+    private static void RefreshEntries(MenuScreen screen, List<Selectable> selectables)
+    {
+        var list = screen.GetComponent<MenuButtonList>();
+        if (list == null) { _log?.LogWarning($"[NativeSettings] RefreshEntries: {screen.name} 缺少 MenuButtonList"); return; }
+        var rowsRoot = screen.transform.Find("Content/Viewport/ScrollContent");
+        if (rowsRoot == null) { _log?.LogWarning($"[NativeSettings] RefreshEntries: {screen.name} 缺少 ScrollContent"); return; }
+
+        // 所有行一次排布（不再分页）：ScrollContent 锚点=(0.5,1)、pivot=(0.5,1)，
+        // 行居中对齐、从顶部往下按 RowHeight 排列。整列高度交给 ScrollContent.sizeDelta。
+        int slot = 0;
+        foreach (Transform c in rowsRoot)
+        {
+            var rt = c as RectTransform;
+            if (rt == null) continue;
+            // 模板行原本是横向拉伸（anchor 0→1, sizeDelta.x=0），直接改成固定锚点
+            // 会把宽度变成 0，整行不可见。先记下实际宽高再写回 sizeDelta。
+            float rowW = rt.rect.width > 100f ? rt.rect.width : 1920f;
+            float rowH = rt.rect.height > 1f ? rt.rect.height : 90f;
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.sizeDelta = new Vector2(rowW, rowH);
+            rt.anchoredPosition = new Vector2(0f, -slot * RowHeight);
+            slot++;
+        }
+        var scr = rowsRoot as RectTransform;
+        float contentH = Mathf.Max(766f, slot * RowHeight + 40f);
+        if (scr != null) scr.sizeDelta = new Vector2(scr.sizeDelta.x, contentH);
+
+        // 全部行都进导航列表；超出屏幕部分由 MenuScrollWatcher 随选中项自动滚动。
+        list.entries = selectables.Where(s => s != null)
+            .Select(s => new MenuButtonList.Entry { selectable = s }).ToArray();
+        list.SetupActive();
+        // ScrollRect 挂在 Content 上，不在 MenuScreen 根节点上。
+        var scroll = screen.transform.Find("Content")?.GetComponent<ScrollRect>();
+        if (scroll != null) scroll.verticalNormalizedPosition = 1f;  // 打开时滚到顶部
+        _log?.LogInfo($"[NativeSettings] page={screen.name} rows={slot} contentH={contentH} viewH={scroll?.viewport.rect.height}");
+    }
+
+    // ---------------- 导航 ----------------
+
+    /// <summary>原生没有公开的 GetActiveMenuScreen，反射找当前激活的 MenuScreen。</summary>
+    private static MenuScreen FindActiveMenuScreen(UIManager ui)
+    {
+        try
+        {
+            foreach (var f in typeof(UIManager).GetFields(
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+            {
+                if (f.FieldType != typeof(MenuScreen)) continue;
+                var s = f.GetValue(ui) as MenuScreen;
+                if (s != null && s.gameObject.activeInHierarchy) return s;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private static void Open(Page page)
+    {
+        var ui = UIManager.instance;
+        if (ui == null) return;
+        bool fromBase = _stack.Count == 0;
+        if (fromBase)
+        {
+            // 与 ModMenu 一致：记录真正处于激活状态的屏幕，而不是固定 optionsMenuScreen，
+            // 否则从暂停菜单等其他入口进来时返回会错位。
+            _baseScreen = FindActiveMenuScreen(ui);
+            if (_baseScreen == null) _baseScreen = ui.optionsMenuScreen;
+            _baseState = ui.menuState;
+        }
+        MenuScreen from = _stack.Count > 0 ? _screens[_stack.Peek()] : _baseScreen;
+        var screen = BuildPage(page);
+        _screens[page] = screen;
+        _stack.Push(page);
+        ui.StartCoroutine(Transition(ui, from, screen, fromBase));
+    }
+
+    public static void Back()
+    {
+        if (_stack.Count == 0) return;
+        var ui = UIManager.instance;
+        if (ui == null) return;
+        var cur = _stack.Pop();
+        MenuScreen from = _screens[cur];
+        _screens.Remove(cur);
+        MenuScreen to = _stack.Count > 0 ? _screens[_stack.Peek()] : _baseScreen;
+        bool toBase = _stack.Count == 0;
+        ui.StartCoroutine(TransitionBack(ui, from, to, toBase));
+    }
+
+    private static IEnumerator Transition(UIManager ui, MenuScreen from, MenuScreen to, bool fromBase)
+    {
+        ui.isFadingMenu = true;
+        if (fromBase)
+            yield return ui.HideCurrentMenu();
+        else if (from != null && from.gameObject.activeInHierarchy)
+            yield return ui.HideMenu(from);
+        ui.isFadingMenu = false;
+        yield return ui.ShowMenu(to);
+    }
+
+    private static IEnumerator TransitionBack(UIManager ui, MenuScreen from, MenuScreen to, bool toBase)
+    {
+        if (from != null && from.gameObject.activeInHierarchy)
+            yield return ui.HideMenu(from);
+        if (from != null) UnityEngine.Object.Destroy(from.gameObject);
+        yield return ui.ShowMenu(to);
+        if (toBase) ui.menuState = _baseState;
+    }
+}
+
+/// <summary>
+/// 滚动跟随：菜单导航用 EventSystem.currentSelectedGameObject 指向当前选中行。
+/// 每帧检测选中行是否落在 ScrollRect 可视区内，不在就平滑滚动 ScrollContent 让它进入视野，
+/// 这样键盘/手柄能一直选到列表底部（原生 VerticalScrollRectController 的同类机制）。
+/// </summary>
+public sealed class MenuScrollWatcher : MonoBehaviour
+{
+    private ScrollRect _scroll;
+    private RectTransform _viewport;
+    private RectTransform _content;
+    private GameObject _lastSelected;
+    private const float EdgePadding = 70f;
+
+    public void Init(ScrollRect scroll, RectTransform viewport, RectTransform content)
+    {
+        _scroll = scroll;
+        _viewport = viewport;
+        _content = content;
+    }
+
+    private void LateUpdate()
+    {
+        if (_scroll == null || _viewport == null || _content == null) return;
+        var es = EventSystem.current;
+        if (es == null) return;
+        var sel = es.currentSelectedGameObject;
+        if (sel == null) return;
+
+        // 只处理本页 ScrollContent 下的选中行。
+        var rt = sel.transform as RectTransform;
+        if (rt == null || !IsDescendant(rt, _content)) return;
+
+        // 选中的可能是行内的 MenuButton / MenuOptionHorizontal 子节点，
+        // 必须用「ScrollContent 的直接子项」算位置，否则所有行都算成第 0 行，永远不滚动。
+        var row = rt;
+        while (row.parent != null && row.parent != _content) row = row.parent as RectTransform;
+        if (row == null || row.parent != _content) return;
+
+        float viewH = Mathf.Max(1f, _viewport.rect.height);
+        float maxScroll = Mathf.Max(0f, _content.rect.height - viewH);
+        if (maxScroll < 1f)
+        {
+            if (_scroll.verticalNormalizedPosition != 1f) _scroll.verticalNormalizedPosition = 1f;
+            return;
+        }
+
+        // 行按 ScrollContent 顶部往下排：anchoredPosition.y = -slot*RowHeight。
+        float rowTop = -row.anchoredPosition.y;
+        float rowH = Mathf.Max(1f, row.rect.height > 1f ? row.rect.height : 105f);
+        // ScrollRect 的 verticalNormalizedPosition：1=顶部，0=底部。
+        float cur = (1f - _scroll.verticalNormalizedPosition) * maxScroll;
+        float target = cur;
+        if (rowTop < cur + EdgePadding)
+            target = rowTop - EdgePadding;
+        else if (rowTop + rowH > cur + viewH - EdgePadding)
+            target = rowTop + rowH - viewH + EdgePadding;
+
+        target = Mathf.Clamp(target, 0f, maxScroll);
+        if (Mathf.Abs(target - cur) < 0.5f) return;
+        _scroll.verticalNormalizedPosition = 1f - target / maxScroll;
+        if (sel != _lastSelected)
+            MegaManXPlugin.Log?.LogInfo($"[NativeSettings] scroll row={row.name} top={rowTop:F0} norm={_scroll.verticalNormalizedPosition:F3}");
+        _lastSelected = sel;
+    }
+
+    private static bool IsDescendant(Transform t, Transform root)
+    {
+        for (var p = t; p != null; p = p.parent)
+            if (p == root) return true;
+        return false;
+    }
+}
+
+/// <summary>
+/// 菜单数值行监听：原生 MenuOptionHorizontal 只改 selectedOptionIndex，这里检测变化并回写 tuning.json。
+/// 数值行额外支持键盘直接输入数字（0-9 / 小键盘），停手 0.9 秒后提交，避免只能一格一格点。
+/// </summary>
+public sealed class SettingRowWatcher : MonoBehaviour
+{
+    private MenuOptionHorizontal _moh;
+    private Action<int> _onChanged;
+    private int _last;
+    private bool _ready;
+
+    private bool _numeric;
+    private int _min;
+    private int _max;
+    private bool _typing;
+    private string _typed = "";
+    private float _lastDigitTime;
+
+    public void Init(MenuOptionHorizontal moh, Action<int> onChanged)
+    {
+        _moh = moh;
+        _onChanged = onChanged;
+        _last = moh != null ? moh.selectedOptionIndex : 0;
+        _ready = moh != null;
+        _numeric = false;
+    }
+
+    public void InitNumeric(MenuOptionHorizontal moh, Action<int> onChanged, int min, int max)
+    {
+        Init(moh, onChanged);
+        _numeric = true;
+        _min = min;
+        _max = max;
+    }
+
+    private void LateUpdate()
+    {
+        if (!_ready || _moh == null) return;
+        if (_numeric) HandleNumericInput();
+
+        int idx = _moh.selectedOptionIndex;
+        if (idx == _last) return;
+        _last = idx;
+        _onChanged?.Invoke(idx);
+    }
+
+    private void HandleNumericInput()
+    {
+        var es = EventSystem.current;
+        var sel = es != null ? es.currentSelectedGameObject : null;
+        bool selected = sel != null && (sel == gameObject || sel.transform.IsChildOf(transform));
+        if (!selected)
+        {
+            if (_typing) CommitTyped();
+            return;
+        }
+
+        int digit = -1;
+        for (int i = 0; i < 10; i++)
+        {
+            if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0 + i)) ||
+                Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad0 + i)))
+            {
+                digit = i;
+                break;
+            }
+        }
+
+        if (digit >= 0)
+        {
+            if (!_typing) { _typed = ""; _typing = true; }
+            if (_typed.Length < 3) _typed += digit.ToString();
+            _lastDigitTime = Time.realtimeSinceStartup;
+            RefreshOptionText();
+            return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.Backspace) && _typing && _typed.Length > 0)
+        {
+            _typed = _typed.Substring(0, _typed.Length - 1);
+            _lastDigitTime = Time.realtimeSinceStartup;
+            RefreshOptionText();
+            if (_typed.Length == 0) { _typing = false; RefreshOptionText(); }
+            return;
+        }
+
+        if (_typing && Time.realtimeSinceStartup - _lastDigitTime > 0.9f)
+            CommitTyped();
+    }
+
+    private void CommitTyped()
+    {
+        if (!_typing) return;
+        int value = _typed.Length > 0 ? int.Parse(_typed) : _last + _min;
+        value = Mathf.Clamp(value, _min, _max);
+        _typing = false;
+        _moh.selectedOptionIndex = value - _min;
+        RefreshOptionText();
+    }
+
+    private void RefreshOptionText()
+    {
+        if (_moh.optionText == null) return;
+        _moh.optionText.text = _typing
+            ? _typed + "_"
+            : (_min + _moh.selectedOptionIndex).ToString();
+        var align = _moh.optionText.GetComponent<FixVerticalAlign>();
+        if (align != null) align.AlignText();
+    }
+}
+
+/// <summary>返回键接管：原生 UIGoBack 按 menuState 派发，会让 Options 直接退回主菜单，必须显式接管。</summary>
+[HarmonyPatch(typeof(UIManager), "UIGoBack")]
+internal static class NativeSettingsBackPatch
+{
+    private static bool Prefix(ref bool __result)
+    {
+        if (!NativeSettingsMenu.IsOpen) return true;
+        NativeSettingsMenu.Back();
+        __result = true;
+        return false;
+    }
+}
+
+/// <summary>UIManager.Awake 后注入入口；ModMenu 已安装时由 NativeSettingsMenu 自行跳过。</summary>
+[HarmonyPatch(typeof(UIManager), "Awake")]
+internal static class NativeSettingsAwakePatch
+{
+    private static void Postfix(UIManager __instance)
+    {
+        NativeSettingsMenu.Initialize(null);
+    }
+}

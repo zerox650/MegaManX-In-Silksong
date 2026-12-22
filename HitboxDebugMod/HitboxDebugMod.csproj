@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../SilksongPath.props" Condition="Exists('../SilksongPath.props')" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RestoreAdditionalProjectSources>
+      https://nuget.bepinex.dev/v3/index.json
+    </RestoreAdditionalProjectSources>
+    <AssemblyTitle>HitboxDebugMod</AssemblyTitle>
+    <Version>0.1.0</Version>
+    <ModName>HitboxDebugMod</ModName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Analyzers" Version="1.0.8" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" />
+    <PackageReference Include="Hamunii.BepInEx.AutoPlugin" Version="2.0.1" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Choose>
+    <When Condition="Exists('$(SilksongFolder)') And '$(Configuration)' == 'Debug'">
+      <PropertyGroup>
+        <ManagedDir>$(SilksongFolder)\Hollow Knight Silksong_Data\Managed\</ManagedDir>
+      </PropertyGroup>
+      <ItemGroup>
+        <LocalReferences Include="$(ManagedDir)*.dll"
+                         Exclude="$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll" />
+        <Reference Include="@(LocalReferences)" Private="false" Publicize="true" />
+      </ItemGroup>
+    </When>
+    <Otherwise>
+      <ItemGroup>
+        <PackageReference Include="Silksong.GameLibs" Version="1.2.0-silksong1.0.30000" />
+        <PackageReference Include="UnityEngine.Modules" Version="6000.0.50" IncludeAssets="compile" />
+      </ItemGroup>
+    </Otherwise>
+  </Choose>
+
+  <!-- 独立的插件目录，和洛克人 mod 分开 -->
+  <Target Name="CopyMod" AfterTargets="PostBuildEvent" Condition="'$(SkipCopyMod)' != 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="F:\steam\steamapps\common\Hollow Knight Silksong\BepInEx\plugins\hitbox-debug" />
+    <Copy SourceFiles="$(TargetDir)/$(TargetName).pdb" DestinationFolder="F:\steam\steamapps\common\Hollow Knight Silksong\BepInEx\plugins\hitbox-debug" Condition="Exists('$(TargetDir)/$(TargetName).pdb')" />
+  </Target>
+</Project>

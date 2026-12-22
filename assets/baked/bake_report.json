@@ -1,0 +1,765 @@
+{
+  "x": {
+    "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+    "palette_size": [
+      36,
+      12
+    ],
+    "frame_count": [
+      9,
+      3
+    ],
+    "frame_origin": [
+      0.007,
+      0.054
+    ],
+    "overrides": [
+      {
+        "path_prefix": "Armor_parts/Ultimate_Armor/",
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      }
+    ],
+    "sprite_count": 43,
+    "sprites": [
+      {
+        "source": "spr_pla_X_bounce_shot.png",
+        "output": "x/spr_pla_X_bounce_shot.png",
+        "size": [
+          216,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_climb.png",
+        "output": "x/spr_pla_X_climb.png",
+        "size": [
+          540,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_crouch.png",
+        "output": "x/spr_pla_X_crouch.png",
+        "size": [
+          432,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_damage.png",
+        "output": "x/spr_pla_X_damage.png",
+        "size": [
+          324,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_dash.png",
+        "output": "x/spr_pla_X_dash.png",
+        "size": [
+          432,
+          432
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_falling.png",
+        "output": "x/spr_pla_X_falling.png",
+        "size": [
+          324,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_fist_pose.png",
+        "output": "x/spr_pla_X_fist_pose.png",
+        "size": [
+          432,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_idle.png",
+        "output": "x/spr_pla_X_idle.png",
+        "size": [
+          324,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_idle_low_hp.png",
+        "output": "x/spr_pla_X_idle_low_hp.png",
+        "size": [
+          324,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_idle_shoot.png",
+        "output": "x/spr_pla_X_idle_shoot.png",
+        "size": [
+          324,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_jump.png",
+        "output": "x/spr_pla_X_jump.png",
+        "size": [
+          324,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_landing.png",
+        "output": "x/spr_pla_X_landing.png",
+        "size": [
+          324,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_leave.png",
+        "output": "x/spr_pla_X_leave.png",
+        "size": [
+          324,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_mach_dash.png",
+        "output": "x/spr_pla_X_mach_dash.png",
+        "size": [
+          324,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_nova_strike.png",
+        "output": "x/spr_pla_X_nova_strike.png",
+        "size": [
+          324,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_running.png",
+        "output": "x/spr_pla_X_running.png",
+        "size": [
+          648,
+          648
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_saber.png",
+        "output": "x/spr_pla_X_saber.png",
+        "size": [
+          540,
+          432
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_skydash.png",
+        "output": "x/spr_pla_X_skydash.png",
+        "size": [
+          324,
+          108
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_spawn.png",
+        "output": "x/spr_pla_X_spawn.png",
+        "size": [
+          540,
+          432
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_special_attack_1.png",
+        "output": "x/spr_pla_X_special_attack_1.png",
+        "size": [
+          540,
+          108
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_special_attack_2.png",
+        "output": "x/spr_pla_X_special_attack_2.png",
+        "size": [
+          216,
+          108
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_stand.png",
+        "output": "x/spr_pla_X_stand.png",
+        "size": [
+          540,
+          108
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_walljump.png",
+        "output": "x/spr_pla_X_walljump.png",
+        "size": [
+          432,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "spr_pla_X_zipline.png",
+        "output": "x/spr_pla_X_zipline.png",
+        "size": [
+          324,
+          108
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/spr_pla_X_foot_part_idle.png",
+        "output": "x/Armor_parts/spr_pla_X_foot_part_idle.png",
+        "size": [
+          216,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_standard.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_climb.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_climb.png",
+        "size": [
+          432,
+          432
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_crouch.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_crouch.png",
+        "size": [
+          432,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_damage.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_damage.png",
+        "size": [
+          216,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_dash.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_dash.png",
+        "size": [
+          432,
+          432
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_falling.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_falling.png",
+        "size": [
+          324,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_idle.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_idle.png",
+        "size": [
+          216,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_idle_low_hp.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_idle_low_hp.png",
+        "size": [
+          216,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_jump.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_jump.png",
+        "size": [
+          324,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_land.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_land.png",
+        "size": [
+          324,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_leave.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_leave.png",
+        "size": [
+          216,
+          108
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_nova_strike.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_nova_strike.png",
+        "size": [
+          324,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_run.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_run.png",
+        "size": [
+          648,
+          648
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_saber.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_saber.png",
+        "size": [
+          432,
+          432
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_shoot_idle.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_shoot_idle.png",
+        "size": [
+          324,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_spawn.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_spawn.png",
+        "size": [
+          216,
+          108
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_special_attack.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_special_attack.png",
+        "size": [
+          324,
+          216
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_victory.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_victory.png",
+        "size": [
+          324,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      },
+      {
+        "source": "Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_walljump.png",
+        "output": "x/Armor_parts/Ultimate_Armor/spr_pla_X_ultimate_armor_walljump.png",
+        "size": [
+          432,
+          324
+        ],
+        "palette": "Godot Project/sprites/character/Player/X/color_palette/color_pallete_x_ultimate_armor.png",
+        "frame_count": [
+          9,
+          3
+        ],
+        "frame_origin": [
+          0.007,
+          0.054
+        ]
+      }
+    ]
+  }
+}

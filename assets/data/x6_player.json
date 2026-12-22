@@ -1,0 +1,238 @@
+{
+ "source": "scripts/entity/Player/EntityPlayer.gd (X6 baseline)",
+ "note": "原文行 + 行号，供逐条转译与复核；不在此处重新解释语义。",
+ "lines": [
+  {
+   "line": 49,
+   "text": "onready var DashSpeed = speed * 2.0"
+  },
+  {
+   "line": 75,
+   "text": "var AirDashCount = 0"
+  },
+  {
+   "line": 99,
+   "text": "enum state {"
+  },
+  {
+   "line": 122,
+   "text": "var dash_boost = 0"
+  },
+  {
+   "line": 286,
+   "text": "\t\tstate.FALLING:"
+  },
+  {
+   "line": 294,
+   "text": "\t\t\t\t\tx_velocity = 0"
+  },
+  {
+   "line": 307,
+   "text": "\t\t\tx_velocity = (lerp(x_velocity, 0 ,0.9))"
+  },
+  {
+   "line": 316,
+   "text": "\t\t\t\t\tx_velocity = lerp(x_velocity,PlayerDirection * (speed*2),0.04)"
+  },
+  {
+   "line": 327,
+   "text": "\t\t\t\t\t\t\tDashTimer.start(0.3)"
+  },
+  {
+   "line": 340,
+   "text": "\t\t\t\t\t\tx_velocity = dir * speed"
+  },
+  {
+   "line": 342,
+   "text": "\t\t\t\t\t\tx_velocity = 0"
+  },
+  {
+   "line": 369,
+   "text": "\t\tstate.AIRDASH:"
+  },
+  {
+   "line": 376,
+   "text": "\t\t\t\t\t\tx_velocity = DashSpeed * (delta * 66)"
+  },
+  {
+   "line": 378,
+   "text": "\t\t\t\t\t\tx_velocity = -DashSpeed * (delta * 66)"
+  },
+  {
+   "line": 380,
+   "text": "\t\t\t\t\tx_velocity = 0"
+  },
+  {
+   "line": 388,
+   "text": "\t\t\t\t\tx_velocity = bladeDire.x * DashSpeed * 1.5"
+  },
+  {
+   "line": 392,
+   "text": "\t\tstate.DASH_START:"
+  },
+  {
+   "line": 395,
+   "text": "\t\t\tx_velocity = DashSpeed * PlayerDirection"
+  },
+  {
+   "line": 408,
+   "text": "\t\tstate.DASH_SKID:"
+  },
+  {
+   "line": 411,
+   "text": "\t\t\tx_velocity = lerp(x_velocity, 0, 0.3)"
+  },
+  {
+   "line": 423,
+   "text": "\t\tstate.DASHING:"
+  },
+  {
+   "line": 427,
+   "text": "\t\t\t\tx_velocity = (DashSpeed + max(dash_boost,0)) * (delta * 66)"
+  },
+  {
+   "line": 429,
+   "text": "\t\t\t\tx_velocity = -(DashSpeed + max(dash_boost,0)) * (delta * 66)"
+  },
+  {
+   "line": 452,
+   "text": "\t\t\t\tx_velocity = -DashSpeed * PlayerDirection"
+  },
+  {
+   "line": 454,
+   "text": "\t\t\t\tx_velocity = -walljump_x_speed * PlayerDirection"
+  },
+  {
+   "line": 460,
+   "text": "\t\t\tx_velocity = lerp(x_velocity,0,0.05)"
+  },
+  {
+   "line": 464,
+   "text": "\t\t\tx_velocity = 0"
+  },
+  {
+   "line": 482,
+   "text": "\t\t\tvelocity.x = 0"
+  },
+  {
+   "line": 487,
+   "text": "\t\t\tvelocity.x = 0"
+  },
+  {
+   "line": 503,
+   "text": "\t\t\tx_velocity = 0"
+  },
+  {
+   "line": 508,
+   "text": "\t\t\t\tx_velocity = 0"
+  },
+  {
+   "line": 517,
+   "text": "\t\t\tx_velocity = 0"
+  },
+  {
+   "line": 573,
+   "text": "\t\t\t\t\tx_velocity = (DashSpeed + max(dash_boost,0)) * (delta * 66) * dir"
+  },
+  {
+   "line": 576,
+   "text": "\t\t\t\t\t\tx_velocity = speed * (delta * 33) * dir"
+  },
+  {
+   "line": 578,
+   "text": "\t\t\t\t\t\tx_velocity = speed * (delta * 66) * dir"
+  },
+  {
+   "line": 626,
+   "text": "\t\t\t\t\tstate.DASHING:"
+  },
+  {
+   "line": 722,
+   "text": "\tvelocity.x = x_velocity + wind_force_x + x_momentum_velocity"
+  },
+  {
+   "line": 771,
+   "text": "\t\t\t\tdash_boost = 110"
+  },
+  {
+   "line": 795,
+   "text": "\t\t\t\tvar dash_time = 0.5"
+  },
+  {
+   "line": 796,
+   "text": "\t\t\t\tDashTimer.start(dash_time)"
+  },
+  {
+   "line": 802,
+   "text": "\t\t\t\t\tDashTimer.start(0.3)"
+  },
+  {
+   "line": 826,
+   "text": "\t\t\t\t\tif current_state != state.AIRDASH:"
+  },
+  {
+   "line": 847,
+   "text": "\t\t\tCommandDashTimer.start()"
+  },
+  {
+   "line": 850,
+   "text": "\t\t\tCommandDashTimer.start()"
+  },
+  {
+   "line": 859,
+   "text": "\t\t\t\t\t\t\tx_velocity = PlayerDirection * 130"
+  },
+  {
+   "line": 877,
+   "text": "func jump_function(dashjump):"
+  },
+  {
+   "line": 1000,
+   "text": "\t\tstate.DASHING:"
+  },
+  {
+   "line": 1005,
+   "text": "\t\tstate.AIRDASH:"
+  },
+  {
+   "line": 1043,
+   "text": "\t\tx_velocity = (200 * damage_dealer.knockback_power) * -PlayerDirection"
+  },
+  {
+   "line": 1085,
+   "text": "func _dash_start():"
+  },
+  {
+   "line": 1086,
+   "text": "\tvar dash_time = 0.5"
+  },
+  {
+   "line": 1087,
+   "text": "\tDashTimer.start(dash_time)"
+  },
+  {
+   "line": 1089,
+   "text": "\tdash_boost = 110"
+  },
+  {
+   "line": 1104,
+   "text": "\t\tstate.DASH_START:"
+  },
+  {
+   "line": 1109,
+   "text": "\t\tstate.DASH_SKID:"
+  },
+  {
+   "line": 1214,
+   "text": "\tif current_state == state.DASHING:"
+  },
+  {
+   "line": 1219,
+   "text": "\tx_velocity = 0"
+  },
+  {
+   "line": 1276,
+   "text": "\tx_velocity = 0"
+  }
+ ]
+}

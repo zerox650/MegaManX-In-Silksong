@@ -1,0 +1,265 @@
+{
+  "idle": {
+    "band": 1,
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "fps": 5,
+    "file": "falcon/idle.png"
+  },
+  "shoot": {
+    "band": 2,
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "fps": 12,
+    "file": "falcon/shoot.png"
+  },
+  "charge": {
+    "band": 2,
+    "frames": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "fps": 16,
+    "file": "falcon/charge.png"
+  },
+  "run": {
+    "band": 3,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "fps": 24,
+    "file": "falcon/run.png"
+  },
+  "run_shoot": {
+    "band": 4,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "fps": 24,
+    "file": "falcon/run_shoot.png"
+  },
+  "dash_start": {
+    "band": 5,
+    "frames": [
+      0,
+      1
+    ],
+    "fps": 40,
+    "file": "falcon/dash_start.png"
+  },
+  "dash": {
+    "band": 5,
+    "frames": [
+      1,
+      2,
+      3
+    ],
+    "fps": 16,
+    "file": "falcon/dash.png"
+  },
+  "dash_shoot": {
+    "band": 5,
+    "frames": [
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "fps": 16,
+    "file": "falcon/dash_shoot.png"
+  },
+  "jump": {
+    "band": 6,
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "fps": 20,
+    "file": "falcon/jump.png"
+  },
+  "jump_shoot": {
+    "band": 6,
+    "frames": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "fps": 20,
+    "file": "falcon/jump_shoot.png"
+  },
+  "fall_shoot": {
+    "band": 6,
+    "frames": [
+      18,
+      19,
+      20
+    ],
+    "fps": 20,
+    "file": "falcon/fall_shoot.png"
+  },
+  "wallcling": {
+    "band": 7,
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "fps": 30,
+    "file": "falcon/wallcling.png"
+  },
+  "wallkick": {
+    "band": 7,
+    "frames": [
+      4,
+      5,
+      6
+    ],
+    "fps": 24,
+    "file": "falcon/wallkick.png"
+  },
+  "wallcling_shoot": {
+    "band": 7,
+    "frames": [
+      7,
+      8,
+      9,
+      10
+    ],
+    "fps": 24,
+    "file": "falcon/wallcling_shoot.png"
+  },
+  "wallslide_shoot": {
+    "band": 7,
+    "frames": [
+      11,
+      12,
+      13
+    ],
+    "fps": 24,
+    "file": "falcon/wallslide_shoot.png"
+  },
+  "crouch": {
+    "band": 7,
+    "frames": [
+      14,
+      15
+    ],
+    "fps": 5,
+    "file": "falcon/crouch.png"
+  },
+  "crouch_shoot": {
+    "band": 7,
+    "frames": [
+      16,
+      17
+    ],
+    "fps": 20,
+    "file": "falcon/crouch_shoot.png"
+  },
+  "crouch_charge_shot": {
+    "band": 7,
+    "frames": [
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "fps": 16,
+    "file": "falcon/crouch_charge_shot.png"
+  },
+  "damage": {
+    "band": 18,
+    "frames": [
+      12,
+      13,
+      14,
+      15
+    ],
+    "fps": 30,
+    "file": "falcon/damage.png"
+  },
+  "giga_attack": {
+    "band": 17,
+    "frames": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "fps": 12,
+    "file": "falcon/giga_attack.png",
+    "label": "Giga Attack (ground c7-c11 / air c12-c16)",
+    "playback": "1 intro -> 2/3 loop (charge) -> 4/5 loop (release); ground f0-4, air f5-9"
+  },
+  "land": {
+    "band": 6,
+    "frames": [
+      8,
+      9,
+      10
+    ],
+    "fps": 20,
+    "file": "falcon/land.png"
+  }
+}

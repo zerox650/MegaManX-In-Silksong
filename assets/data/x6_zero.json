@@ -1,0 +1,9220 @@
+{
+ "source": "Mega Man X Code Red (X6 baseline)",
+ "character": "Zero",
+ "scene": "EntityPlayer_Zero.tscn",
+ "extResources": {
+  "1": {
+   "path": "res://nodes/entity/Players/EntityPlayer.tscn",
+   "type": "PackedScene"
+  },
+  "2": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+   "type": "Texture"
+  },
+  "3": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+   "type": "Texture"
+  },
+  "4": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+   "type": "Texture"
+  },
+  "5": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+   "type": "Texture"
+  },
+  "6": {
+   "path": "res://scripts/entity/Player/Zero/Entity_Player_Zero_animation.gd",
+   "type": "Script"
+  },
+  "7": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+   "type": "Texture"
+  },
+  "8": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Wall.png",
+   "type": "Texture"
+  },
+  "9": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+   "type": "Texture"
+  },
+  "10": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Damage.png",
+   "type": "Texture"
+  },
+  "11": {
+   "path": "res://scripts/entity/Player/Zero/Entity_Player_Zero_saber_manager.gd",
+   "type": "Script"
+  },
+  "12": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+   "type": "Texture"
+  },
+  "13": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+   "type": "Texture"
+  },
+  "14": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+   "type": "Texture"
+  },
+  "15": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_1.png",
+   "type": "Texture"
+  },
+  "16": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_holster.png",
+   "type": "Texture"
+  },
+  "17": {
+   "path": "res://nodes/entity/Hitbox.tscn",
+   "type": "PackedScene"
+  },
+  "18": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+   "type": "Texture"
+  },
+  "19": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+   "type": "Texture"
+  },
+  "20": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+   "type": "Texture"
+  },
+  "21": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_air_slash.png",
+   "type": "Texture"
+  },
+  "22": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_up_slash.png",
+   "type": "Texture"
+  },
+  "23": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+   "type": "Texture"
+  },
+  "24": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_dash_slash.png",
+   "type": "Texture"
+  },
+  "25": {
+   "path": "res://scripts/entity/Player/Entity_Player_Zero.gd",
+   "type": "Script"
+  },
+  "26": {
+   "path": "res://sound_assests/player/Zero/Voice/X7/snd_player_zero_attack_1.wav",
+   "type": "AudioStream"
+  },
+  "30": {
+   "path": "res://sound_assests/player/Zero/Voice/X7/snd_player_zero_attack_6.wav",
+   "type": "AudioStream"
+  },
+  "32": {
+   "path": "res://sound_assests/player/Zero/Voice/X7/snd_player_zero_attack_4.wav",
+   "type": "AudioStream"
+  },
+  "33": {
+   "path": "res://sound_assests/player/Zero/Voice/X7/snd_player_zero_attack_2.wav",
+   "type": "AudioStream"
+  },
+  "34": {
+   "path": "res://sound_assests/player/Zero/Voice/X7/snd_player_zero_attack_5.wav",
+   "type": "AudioStream"
+  },
+  "35": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_dash_slash.png",
+   "type": "Texture"
+  },
+  "36": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+   "type": "Texture"
+  },
+  "37": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_down_thrust.png",
+   "type": "Texture"
+  },
+  "38": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+   "type": "Texture"
+  },
+  "39": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_uppercut.png",
+   "type": "Texture"
+  },
+  "40": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Crouch.png",
+   "type": "Texture"
+  },
+  "41": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+   "type": "Texture"
+  },
+  "42": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_crouch_slash.png",
+   "type": "Texture"
+  },
+  "43": {
+   "path": "res://sprites/character/Player/Zero/color_palette_zero.png",
+   "type": "Texture"
+  },
+  "44": {
+   "path": "res://sprites/character/Player/Zero/color_palette_zero_saber.png",
+   "type": "Texture"
+  },
+  "45": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_spin.png",
+   "type": "Texture"
+  },
+  "46": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_spin.png",
+   "type": "Texture"
+  },
+  "47": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+   "type": "Texture"
+  },
+  "48": {
+   "path": "res://sprites/Particles/player/spr_par_play_dash_z.png",
+   "type": "Texture"
+  },
+  "49": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Leave.png",
+   "type": "Texture"
+  },
+  "50": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+   "type": "Texture"
+  },
+  "51": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+   "type": "Texture"
+  },
+  "52": {
+   "path": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+   "type": "Texture"
+  },
+  "53": {
+   "path": "res://sprites/character/Player/X/color_palette/color_pallete_x_fx.png",
+   "type": "Texture"
+  },
+  "54": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+   "type": "Texture"
+  },
+  "55": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+   "type": "Texture"
+  },
+  "56": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+   "type": "Texture"
+  },
+  "57": {
+   "path": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_hadengeki.png",
+   "type": "Texture"
+  },
+  "58": {
+   "path": "res://sound_assests/player/Zero/Voice/X7/snd_player_zero_attack_3.wav",
+   "type": "AudioStream"
+  }
+ },
+ "spriteFrames": {
+  "16": {
+   "3_hit_combo": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       428,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       428,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       321,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       428,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       0,
+       321,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       107,
+       321,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       214,
+       321,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       321,
+       321,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       428,
+       321,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       0,
+       428,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_3_hit.png",
+      "region": [
+       107,
+       428,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Air_Slash_Land": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       195,
+       82,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       0,
+       164,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       65,
+       164,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       130,
+       164,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       195,
+       164,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       0,
+       246,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       65,
+       246,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       130,
+       246,
+       65,
+       82
+      ]
+     }
+    ]
+   },
+   "Air_slash": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       0,
+       0,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       65,
+       0,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       130,
+       0,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       195,
+       0,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       0,
+       82,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       65,
+       82,
+       65,
+       82
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_air_slash.png",
+      "region": [
+       130,
+       82,
+       65,
+       82
+      ]
+     }
+    ]
+   },
+   "Crouch": {
+    "speed": 16.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Crouch.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Crouch.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Crouch.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Crouch_Slash": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_crouch_slash.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Damage_light": {
+    "speed": 18.0,
+    "loop": true,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Damage.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Damage.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Damage.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Damage.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Dash_Loop": {
+    "speed": 24.0,
+    "loop": true,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       428,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Dash_Slash": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_dash_slash.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_dash_slash.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_dash_slash.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_dash_slash.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_dash_slash.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_dash_slash.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_dash_slash.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Dash_in": {
+    "speed": 40.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Dash_skid": {
+    "speed": 18.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       428,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Dash.png",
+      "region": [
+       428,
+       107,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "DoubleJump": {
+    "speed": 26.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       321,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Doublejump.png",
+      "region": [
+       321,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Down_Thrust": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_down_thrust.png",
+      "region": [
+       321,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Dying": {
+    "speed": 5.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Damage.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Fall": {
+    "speed": 24.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Fall_Loop": {
+    "speed": 24.0,
+    "loop": true,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       321,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       0,
+       321,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Hadengeki": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_hadengeki.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Holster": {
+    "speed": 14.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_holster.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_holster.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_holster.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_holster.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_holster.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Jump": {
+    "speed": 18.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Jump_Loop": {
+    "speed": 18.0,
+    "loop": true,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Land": {
+    "speed": 18.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       107,
+       321,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       214,
+       321,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Jump.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Leave": {
+    "speed": 24.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Leave.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Leave.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Leave.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Leave.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Leave.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Leave.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Leave.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Leave.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Leave.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Raijinshou": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       321,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_raijinshou.png",
+      "region": [
+       0,
+       321,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Run": {
+    "speed": 24.0,
+    "loop": true,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       321,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       0,
+       321,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       107,
+       321,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       214,
+       321,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       321,
+       321,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Run_in": {
+    "speed": 24.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_run.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Saber_1": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_1.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Saber_2": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+      "region": [
+       428,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_2.png",
+      "region": [
+       428,
+       107,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Saber_3": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       428,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       428,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_swing_3.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Spawn": {
+    "speed": 24.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       428,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       428,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       321,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_spawn.png",
+      "region": [
+       428,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Spin": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_spin.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_spin.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_spin.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_spin.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_spin.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_spin.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_spin.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_spin.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Up_slash": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_up_slash_slash.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Uppercut": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/spr_pla_Zero_uppercut.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Victory": {
+    "speed": 18.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       321,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       428,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       321,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       428,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Victory.png",
+      "region": [
+       321,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Wallcling": {
+    "speed": 30.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Wall.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Wall.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Wall.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Walljump": {
+    "speed": 20.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Wall.png",
+      "region": [
+       0,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Wall.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Wall.png",
+      "region": [
+       214,
+       214,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "Wallslide": {
+    "speed": 16.0,
+    "loop": true,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Wall.png",
+      "region": [
+       0,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Wall.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_Wall.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "idle": {
+    "speed": 4.0,
+    "loop": true,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       214,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       107,
+       0,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       0,
+       0,
+       107,
+       107
+      ]
+     }
+    ]
+   },
+   "idle_Low": {
+    "speed": 6.0,
+    "loop": true,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       107,
+       214,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       214,
+       107,
+       107,
+       107
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/spr_pla_Zero_idle.png",
+      "region": [
+       107,
+       107,
+       107,
+       107
+      ]
+     }
+    ]
+   }
+  },
+  "613": {
+   "default": {
+    "speed": 36.0,
+    "loop": true,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       0,
+       0,
+       72,
+       75
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       72,
+       0,
+       72,
+       75
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       144,
+       0,
+       72,
+       75
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       216,
+       0,
+       72,
+       75
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       288,
+       0,
+       72,
+       75
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       360,
+       0,
+       72,
+       75
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       432,
+       0,
+       72,
+       75
+      ]
+     }
+    ]
+   }
+  },
+  "614": {
+   "default": {
+    "speed": 36.0,
+    "loop": true,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       0,
+       75,
+       72,
+       75
+      ]
+     },
+     {
+      "raw": null
+     },
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       72,
+       75,
+       72,
+       75
+      ]
+     },
+     {
+      "raw": null
+     },
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       144,
+       75,
+       72,
+       75
+      ]
+     },
+     {
+      "raw": null
+     },
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       216,
+       75,
+       72,
+       75
+      ]
+     },
+     {
+      "raw": null
+     },
+     {
+      "file": "res://sprites/character/Player/X/FX/spr_pla_X_charge_fx.png",
+      "region": [
+       288,
+       75,
+       72,
+       75
+      ]
+     },
+     {
+      "raw": null
+     }
+    ]
+   }
+  },
+  "557": {
+   "default": {
+    "speed": 26.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/Particles/player/spr_par_play_dash_z.png",
+      "region": [
+       0,
+       0,
+       43,
+       31
+      ]
+     },
+     {
+      "file": "res://sprites/Particles/player/spr_par_play_dash_z.png",
+      "region": [
+       43,
+       0,
+       43,
+       31
+      ]
+     },
+     {
+      "file": "res://sprites/Particles/player/spr_par_play_dash_z.png",
+      "region": [
+       86,
+       0,
+       43,
+       31
+      ]
+     },
+     {
+      "file": "res://sprites/Particles/player/spr_par_play_dash_z.png",
+      "region": [
+       129,
+       0,
+       43,
+       31
+      ]
+     },
+     {
+      "file": "res://sprites/Particles/player/spr_par_play_dash_z.png",
+      "region": [
+       172,
+       0,
+       43,
+       31
+      ]
+     },
+     {
+      "file": "res://sprites/Particles/player/spr_par_play_dash_z.png",
+      "region": [
+       215,
+       0,
+       43,
+       31
+      ]
+     },
+     {
+      "file": "res://sprites/Particles/player/spr_par_play_dash_z.png",
+      "region": [
+       258,
+       0,
+       43,
+       31
+      ]
+     },
+     {
+      "raw": null
+     }
+    ]
+   }
+  },
+  "106": {
+   "3_hit": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       0,
+       0,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       138,
+       0,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       276,
+       0,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       414,
+       0,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       552,
+       0,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       0,
+       130,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       138,
+       130,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       276,
+       130,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       414,
+       130,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       552,
+       130,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       0,
+       260,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       138,
+       260,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       276,
+       260,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       414,
+       260,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       552,
+       260,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       0,
+       390,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       138,
+       390,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       276,
+       390,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       414,
+       390,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       552,
+       390,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       0,
+       520,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_3_hit.png",
+      "region": [
+       138,
+       520,
+       138,
+       130
+      ]
+     }
+    ]
+   },
+   "Air_slash": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_air_slash.png",
+      "region": [
+       0,
+       0,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_air_slash.png",
+      "region": [
+       138,
+       0,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_air_slash.png",
+      "region": [
+       276,
+       0,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_air_slash.png",
+      "region": [
+       0,
+       130,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_air_slash.png",
+      "region": [
+       138,
+       130,
+       138,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_air_slash.png",
+      "region": [
+       276,
+       130,
+       138,
+       130
+      ]
+     }
+    ]
+   },
+   "Crouch_Slash": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_crouch_slash.png",
+      "region": [
+       0,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_crouch_slash.png",
+      "region": [
+       131,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_crouch_slash.png",
+      "region": [
+       262,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_crouch_slash.png",
+      "region": [
+       0,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_crouch_slash.png",
+      "region": [
+       131,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_crouch_slash.png",
+      "region": [
+       262,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_crouch_slash.png",
+      "region": [
+       0,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_crouch_slash.png",
+      "region": [
+       131,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_crouch_slash.png",
+      "region": [
+       262,
+       260,
+       131,
+       130
+      ]
+     }
+    ]
+   },
+   "Dash_Slash": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_dash_slash.png",
+      "region": [
+       0,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_dash_slash.png",
+      "region": [
+       131,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_dash_slash.png",
+      "region": [
+       262,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_dash_slash.png",
+      "region": [
+       0,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_dash_slash.png",
+      "region": [
+       131,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_dash_slash.png",
+      "region": [
+       262,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_dash_slash.png",
+      "region": [
+       0,
+       260,
+       131,
+       130
+      ]
+     }
+    ]
+   },
+   "Down_Thrust": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_down_thrust.png",
+      "region": [
+       0,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_down_thrust.png",
+      "region": [
+       131,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_down_thrust.png",
+      "region": [
+       262,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_down_thrust.png",
+      "region": [
+       0,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_down_thrust.png",
+      "region": [
+       131,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_down_thrust.png",
+      "region": [
+       262,
+       130,
+       131,
+       130
+      ]
+     }
+    ]
+   },
+   "Hadengeki": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_hadengeki.png",
+      "region": [
+       0,
+       0,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_hadengeki.png",
+      "region": [
+       146,
+       0,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_hadengeki.png",
+      "region": [
+       292,
+       0,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_hadengeki.png",
+      "region": [
+       0,
+       130,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_hadengeki.png",
+      "region": [
+       146,
+       130,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_hadengeki.png",
+      "region": [
+       292,
+       130,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_hadengeki.png",
+      "region": [
+       0,
+       260,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_hadengeki.png",
+      "region": [
+       146,
+       260,
+       146,
+       130
+      ]
+     }
+    ]
+   },
+   "Raijinshou": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       0,
+       0,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       146,
+       0,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       292,
+       0,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       438,
+       0,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       0,
+       130,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       146,
+       130,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       292,
+       130,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       438,
+       130,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       0,
+       260,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       146,
+       260,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       292,
+       260,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       438,
+       260,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       0,
+       390,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       146,
+       390,
+       146,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_raijinshou.png",
+      "region": [
+       292,
+       390,
+       146,
+       130
+      ]
+     }
+    ]
+   },
+   "Saber_1": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_1.png",
+      "region": [
+       0,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_1.png",
+      "region": [
+       131,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_1.png",
+      "region": [
+       262,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_1.png",
+      "region": [
+       0,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_1.png",
+      "region": [
+       131,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_1.png",
+      "region": [
+       262,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_1.png",
+      "region": [
+       0,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_1.png",
+      "region": [
+       131,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_1.png",
+      "region": [
+       262,
+       260,
+       131,
+       130
+      ]
+     }
+    ]
+   },
+   "Saber_2": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       0,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       131,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       262,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       393,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       0,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       131,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       262,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       393,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       0,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       131,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_2.png",
+      "region": [
+       262,
+       260,
+       131,
+       130
+      ]
+     }
+    ]
+   },
+   "Saber_3": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       0,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       131,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       262,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       393,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       0,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       131,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       262,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       393,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       0,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       131,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       262,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       393,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_swing_3.png",
+      "region": [
+       0,
+       390,
+       131,
+       130
+      ]
+     }
+    ]
+   },
+   "Spin": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_spin.png",
+      "region": [
+       0,
+       0,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_spin.png",
+      "region": [
+       140,
+       0,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_spin.png",
+      "region": [
+       280,
+       0,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_spin.png",
+      "region": [
+       0,
+       130,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_spin.png",
+      "region": [
+       140,
+       130,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_spin.png",
+      "region": [
+       280,
+       130,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_spin.png",
+      "region": [
+       0,
+       260,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_spin.png",
+      "region": [
+       140,
+       260,
+       140,
+       130
+      ]
+     }
+    ]
+   },
+   "Up_slash": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_up_slash.png",
+      "region": [
+       0,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_up_slash.png",
+      "region": [
+       131,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_up_slash.png",
+      "region": [
+       262,
+       0,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_up_slash.png",
+      "region": [
+       0,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_up_slash.png",
+      "region": [
+       131,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_up_slash.png",
+      "region": [
+       262,
+       130,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_up_slash.png",
+      "region": [
+       0,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_up_slash.png",
+      "region": [
+       131,
+       260,
+       131,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_up_slash.png",
+      "region": [
+       262,
+       260,
+       131,
+       130
+      ]
+     }
+    ]
+   },
+   "Uppercut": {
+    "speed": 0.0,
+    "loop": false,
+    "frames": [
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_uppercut.png",
+      "region": [
+       0,
+       0,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_uppercut.png",
+      "region": [
+       140,
+       0,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_uppercut.png",
+      "region": [
+       280,
+       0,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_uppercut.png",
+      "region": [
+       0,
+       130,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_uppercut.png",
+      "region": [
+       140,
+       130,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_uppercut.png",
+      "region": [
+       280,
+       130,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_uppercut.png",
+      "region": [
+       0,
+       260,
+       140,
+       130
+      ]
+     },
+     {
+      "file": "res://sprites/character/Player/Zero/Sprite_Sheet/Attacks/Saber/spr_pla_Zero_Saber_uppercut.png",
+      "region": [
+       140,
+       260,
+       140,
+       130
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "animations": {
+  "Aerial_Spin": {
+   "length": 0.294118,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0294118,
+      0.0588235,
+      0.0882353,
+      0.117647,
+      0.147059,
+      0.176471,
+      0.205882,
+      0.235294,
+      0.264706
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0,
+      1
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0,
+      0.0294118,
+      0.0588235,
+      0.0882353,
+      0.117647,
+      0.147059,
+      0.176471,
+      0.205882,
+      0.235294,
+      0.264706
+     ],
+     "values": [
+      [
+       29,
+       -23
+      ],
+      [
+       32,
+       -2
+      ],
+      [
+       19,
+       20
+      ],
+      [
+       -6,
+       29
+      ],
+      [
+       -27,
+       19
+      ],
+      [
+       -33,
+       -2
+      ],
+      [
+       -24,
+       -22
+      ],
+      [
+       2,
+       -28
+      ],
+      [
+       29,
+       -23
+      ],
+      [
+       32,
+       -2
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       30,
+       26.5
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.235294
+     ],
+     "values": [
+      true,
+      true
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.205882
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0,
+      0.235294
+     ],
+     "values": [
+      "Spin",
+      "Spin"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0,
+      0.264706
+     ],
+     "values": [
+      "Spin",
+      "Spin"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0294118,
+      0.0588235,
+      0.0882353,
+      0.117647,
+      0.147059,
+      0.176471,
+      0.205882,
+      0.235294,
+      0.264706,
+      0.6
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      0,
+      1,
+      11
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0,
+      0.0294118,
+      0.0588235,
+      0.0882353,
+      0.117647,
+      0.147059,
+      0.176471,
+      0.205882,
+      0.235294,
+      0.264706
+     ],
+     "values": [
+      [
+       7,
+       -7
+      ],
+      [
+       7,
+       -7
+      ],
+      [
+       7,
+       -7
+      ],
+      [
+       7,
+       -7
+      ],
+      [
+       7,
+       -8
+      ],
+      [
+       8,
+       -7
+      ],
+      [
+       7,
+       -7
+      ],
+      [
+       7,
+       -7
+      ],
+      [
+       7,
+       -7
+      ],
+      [
+       7,
+       -7
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    0,
+    1,
+    11
+   ],
+   "canComboAt": 0.205882,
+   "saberAnim": "Spin"
+  },
+  "Air_slash": {
+   "length": 0.4,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2
+     ],
+     "values": [
+      [
+       -10.125,
+       -25.375
+      ],
+      [
+       17,
+       -17
+      ],
+      [
+       41.5,
+       -1.5
+      ],
+      [
+       40.5,
+       8.5
+      ],
+      [
+       32,
+       24
+      ],
+      [
+       26,
+       27.125
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2
+     ],
+     "values": [
+      [
+       14.125,
+       10.375
+      ],
+      [
+       23,
+       23
+      ],
+      [
+       23.5,
+       35.5
+      ],
+      [
+       24.5,
+       26.5
+      ],
+      [
+       20,
+       12.25
+      ],
+      [
+       14,
+       9.125
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.0333333,
+      0.3
+     ],
+     "values": [
+      false,
+      true,
+      false
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.133333
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Air_slash"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      0.0666667,
+      0.2
+     ],
+     "values": [
+      true,
+      false,
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.3
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0,
+      0.4
+     ],
+     "values": [
+      "Air_slash",
+      "Air_slash"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.2,
+      0.266667,
+      0.333333,
+      0.4
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      4,
+      5
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0,
+      0.0333333
+     ],
+     "values": [
+      [
+       19,
+       -7
+      ],
+      [
+       8,
+       -1
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    4,
+    5
+   ],
+   "canComboAt": 0.133333,
+   "saberAnim": "Air_slash"
+  },
+  "Air_slash_land": {
+   "length": 0.384615,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0.0384615,
+      0.0769231,
+      0.115385,
+      0.153846,
+      0.192308,
+      0.230769
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0.0384615,
+      0.0769231,
+      0.115385,
+      0.153846,
+      0.192308,
+      0.230769
+     ],
+     "values": [
+      [
+       -7,
+       -22
+      ],
+      [
+       21,
+       -13
+      ],
+      [
+       46,
+       3
+      ],
+      [
+       45,
+       12
+      ],
+      [
+       38,
+       26
+      ],
+      [
+       29,
+       29
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0.0384615,
+      0.0769231,
+      0.115385,
+      0.153846,
+      0.192308,
+      0.230769
+     ],
+     "values": [
+      [
+       14.125,
+       10.375
+      ],
+      [
+       23,
+       23
+      ],
+      [
+       23.5,
+       35.5
+      ],
+      [
+       24.5,
+       26.5
+      ],
+      [
+       20,
+       12.25
+      ],
+      [
+       14,
+       9.125
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.0384615,
+      0.269231
+     ],
+     "values": [
+      false,
+      true,
+      false
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.153846
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Air_slash"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      0.0769231,
+      0.230769
+     ],
+     "values": [
+      true,
+      false,
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.230769
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0,
+      0.384615
+     ],
+     "values": [
+      "Air_Slash_Land",
+      "Air_Slash_Land"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0384615,
+      0.0769231,
+      0.115385,
+      0.153846,
+      0.192308,
+      0.230769,
+      0.269231,
+      0.38
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      6,
+      6
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0,
+      0.0384615
+     ],
+     "values": [
+      [
+       19,
+       -7
+      ],
+      [
+       12,
+       0
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    6,
+    6
+   ],
+   "canComboAt": 0.153846,
+   "saberAnim": "Air_slash"
+  },
+  "Crouch_Slash": {
+   "length": 0.4,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333,
+      0.266666,
+      0.3
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      [
+       5.125,
+       -27
+      ],
+      [
+       48,
+       -10.5
+      ],
+      [
+       51.5,
+       -2
+      ],
+      [
+       55,
+       4
+      ],
+      [
+       50.5,
+       19.5
+      ],
+      [
+       37.5,
+       23.375
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      [
+       18.125,
+       14.75
+      ],
+      [
+       30,
+       26.5
+      ],
+      [
+       32.5,
+       35
+      ],
+      [
+       32,
+       32.5
+      ],
+      [
+       29.5,
+       15.5
+      ],
+      [
+       20.5,
+       10.625
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.0333333,
+      0.366667
+     ],
+     "values": [
+      false,
+      true,
+      false
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.3
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Crouch_Slash"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      0.0666667,
+      0.266667
+     ],
+     "values": [
+      true,
+      false,
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.266667
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Crouch_Slash"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333,
+      0.266667,
+      0.3,
+      0.6
+     ],
+     "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      9,
+      11
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       19,
+       -7
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    9,
+    11
+   ],
+   "canComboAt": 0.3,
+   "saberAnim": "Crouch_Slash"
+  },
+  "Dash_slash": {
+   "length": 0.333333,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0.0277778,
+      0.0555556,
+      0.0833333,
+      0.111111,
+      0.138889,
+      0.166667,
+      0.222222
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0.0555556,
+      0.0833333,
+      0.111111,
+      0.138889
+     ],
+     "values": [
+      [
+       16.75,
+       -21.75
+      ],
+      [
+       37,
+       -13.5
+      ],
+      [
+       44.5,
+       1.75
+      ],
+      [
+       45,
+       13.25
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0.0555556,
+      0.0833333,
+      0.111111,
+      0.138889
+     ],
+     "values": [
+      [
+       15.25,
+       14.75
+      ],
+      [
+       19,
+       23.5
+      ],
+      [
+       20.5,
+       23.75
+      ],
+      [
+       20,
+       12.25
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.0277778,
+      0.277778
+     ],
+     "values": [
+      false,
+      true,
+      false
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.166667
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Dash_Slash"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      0.0555556,
+      0.166667
+     ],
+     "values": [
+      true,
+      false,
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.166667
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Dash_Slash"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0277778,
+      0.0555556,
+      0.0833333,
+      0.111111,
+      0.138889,
+      0.166667
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       19,
+       -7
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "canComboAt": 0.166667,
+   "saberAnim": "Dash_Slash"
+  },
+  "Down_Thrust": {
+   "length": 0.0666666,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0.0333333
+     ],
+     "values": [
+      0
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.0333333
+     ],
+     "values": [
+      false,
+      true
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Down_Thrust"
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Down_Thrust"
+     ]
+    },
+    {
+     "index": 4,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333
+     ],
+     "values": [
+      0,
+      1
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       19,
+       -7
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1
+   ],
+   "saberAnim": "Down_Thrust"
+  },
+  "Down_Thrust_End": {
+   "length": 0.375,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333,
+      0.125
+     ],
+     "values": [
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [],
+     "values": []
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [],
+     "values": []
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.166667
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.0833333
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Down_Thrust"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Down_Thrust"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333,
+      0.125,
+      0.208333,
+      0.291667,
+      0.333333
+     ],
+     "values": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      10,
+      11
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0,
+      0.0416667,
+      0.0833334
+     ],
+     "values": [
+      [
+       21,
+       -7
+      ],
+      [
+       17,
+       -3
+      ],
+      [
+       19,
+       -7
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    10,
+    11
+   ],
+   "canComboAt": 0.0833333,
+   "saberAnim": "Down_Thrust"
+  },
+  "Down_Thrust_Loop": {
+   "length": 0.166667,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333,
+      0.125
+     ],
+     "values": [
+      1,
+      2,
+      1,
+      2
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       18.5,
+       31
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       5,
+       24.875
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [],
+     "values": []
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Down_Thrust"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Down_Thrust"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333,
+      0.125
+     ],
+     "values": [
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       19,
+       -6
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "saberAnim": "Down_Thrust"
+  },
+  "Hadengeki": {
+   "length": 0.5,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0833333,
+      0.125,
+      0.166667,
+      0.208333,
+      0.25,
+      0.291667,
+      0.333333,
+      0.375,
+      0.416667
+     ],
+     "values": [
+      0,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      7
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667,
+      0.2
+     ],
+     "values": [
+      [
+       25.0625,
+       12
+      ],
+      [
+       31,
+       -17.5
+      ],
+      [
+       40.5,
+       -19.5
+      ],
+      [
+       33.5,
+       -29
+      ],
+      [
+       25.5,
+       -37
+      ],
+      [
+       21.5,
+       -42.5
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667,
+      0.2
+     ],
+     "values": [
+      [
+       29.0625,
+       13
+      ],
+      [
+       40,
+       41.5
+      ],
+      [
+       29.5,
+       43.5
+      ],
+      [
+       22.5,
+       34
+      ],
+      [
+       14.5,
+       26
+      ],
+      [
+       10.5,
+       18.5
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.0416667,
+      0.0666667,
+      0.533333
+     ],
+     "values": [
+      false,
+      false,
+      true,
+      false
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.4
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0,
+      0.5
+     ],
+     "values": [
+      "Hadengeki",
+      "Hadengeki"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      0.0333333,
+      0.266667
+     ],
+     "values": [
+      true,
+      false,
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.0333333,
+      0.266667
+     ],
+     "values": [
+      false,
+      true,
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Hadengeki"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333,
+      0.125,
+      0.166667,
+      0.208333,
+      0.25,
+      0.291667,
+      0.333333,
+      0.375,
+      0.416667
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       5,
+       -8
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "canComboAt": 0.4,
+   "saberAnim": "Hadengeki"
+  },
+  "id_161": {
+   "length": 0.001,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       15.5,
+       22.5
+      ]
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       38,
+       1.25
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0
+     ],
+     "values": [
+      0
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0
+     ],
+     "values": [
+      1
+     ]
+    },
+    {
+     "index": 4,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       0,
+       2
+      ]
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    }
+   ],
+   "bodyFrames": [
+    1
+   ]
+  },
+  "Raijinshou": {
+   "length": 0.166667,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0.1,
+      0.133333
+     ],
+     "values": [
+      0,
+      1
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.1
+     ],
+     "values": [
+      false,
+      true
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Uppercut"
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Uppercut"
+     ]
+    },
+    {
+     "index": 4,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.1,
+      0.133333
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0,
+      0.0333333,
+      0.099
+     ],
+     "values": [
+      [
+       0,
+       2
+      ],
+      [
+       15,
+       -7
+      ],
+      [
+       7,
+       -6
+      ]
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.1
+     ],
+     "values": [
+      false,
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0.0999999,
+      0.133333
+     ],
+     "values": [
+      [
+       15,
+       10.25
+      ],
+      [
+       38.5,
+       13.5
+      ]
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0.0999999,
+      0.133333
+     ],
+     "values": [
+      [
+       -2,
+       15.25
+      ],
+      [
+       21.5,
+       18.5
+      ]
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      0.0999999
+     ],
+     "values": [
+      true,
+      false
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "saberAnim": "Uppercut"
+  },
+  "Raijinshou_end": {
+   "length": 0.416667,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333,
+      0.125,
+      0.166667,
+      0.208333,
+      0.25
+     ],
+     "values": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333,
+      0.125,
+      0.166667,
+      0.208333,
+      0.25
+     ],
+     "values": [
+      [
+       29,
+       -10.5
+      ],
+      [
+       9,
+       -5
+      ],
+      [
+       -6,
+       29
+      ],
+      [
+       -27,
+       19
+      ],
+      [
+       -33,
+       -2
+      ],
+      [
+       -24,
+       -22
+      ],
+      [
+       2,
+       -28
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0,
+      0.0416667
+     ],
+     "values": [
+      [
+       30,
+       7.5
+      ],
+      [
+       20,
+       7.5
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.25
+     ],
+     "values": [
+      true,
+      true
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.0416667
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0,
+      0.25
+     ],
+     "values": [
+      "Raijinshou",
+      "Raijinshou"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.0833333
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0,
+      0.25
+     ],
+     "values": [
+      "Raijinshou",
+      "Raijinshou"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333,
+      0.125,
+      0.166667,
+      0.208333,
+      0.25,
+      0.291667
+     ],
+     "values": [
+      1,
+      9,
+      10,
+      11,
+      12,
+      12,
+      12,
+      12
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       5,
+       -8
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    1,
+    9,
+    10,
+    11,
+    12,
+    12,
+    12,
+    12
+   ],
+   "canComboAt": 0.0416667,
+   "saberAnim": "Raijinshou"
+  },
+  "Raijinshou_loop": {
+   "length": 0.266667,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.0999999,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      [
+       9,
+       -10
+      ],
+      [
+       35,
+       -4
+      ],
+      [
+       19,
+       2
+      ],
+      [
+       4.5,
+       2
+      ],
+      [
+       -15,
+       -2
+      ],
+      [
+       -19,
+       -6
+      ],
+      [
+       -18,
+       -10
+      ],
+      [
+       -14.25,
+       -12.25
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      [
+       42,
+       9
+      ],
+      [
+       39.5,
+       12.5
+      ],
+      [
+       41.5,
+       9
+      ],
+      [
+       53,
+       9
+      ],
+      [
+       28,
+       9
+      ],
+      [
+       40,
+       11
+      ],
+      [
+       40.75,
+       7.25
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.233333
+     ],
+     "values": [
+      true,
+      true
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [],
+     "values": []
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0,
+      0.233333
+     ],
+     "values": [
+      "Raijinshou",
+      "Raijinshou"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0,
+      0.233333
+     ],
+     "values": [
+      "Raijinshou",
+      "Raijinshou"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       5,
+       -8
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "saberAnim": "Raijinshou"
+  },
+  "Rolling_Slash": {
+   "length": 0.266667,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      [
+       29,
+       -23
+      ],
+      [
+       32,
+       -2
+      ],
+      [
+       19,
+       20
+      ],
+      [
+       -6,
+       29
+      ],
+      [
+       -27,
+       19
+      ],
+      [
+       -33,
+       -2
+      ],
+      [
+       -24,
+       -22
+      ],
+      [
+       2,
+       -28
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       30,
+       26.5
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.266667
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Spin"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Spin"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333,
+      0.6
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      11
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       7,
+       -7
+      ]
+     ]
+    },
+    {
+     "index": 11,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.266667
+     ],
+     "values": [
+      {
+       "args": [
+        "Rolling_Slash"
+       ],
+       "method": "_on_Saber_animator_animation_finished"
+      }
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    11
+   ],
+   "canComboAt": 0.266667,
+   "saberAnim": "Spin"
+  },
+  "Saber_1": {
+   "length": 0.333333,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667
+     ],
+     "values": [
+      [
+       20.125,
+       3.37499
+      ],
+      [
+       26.5,
+       -5.00002
+      ],
+      [
+       29.5,
+       -5.5
+      ],
+      [
+       17,
+       -10.625
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667
+     ],
+     "values": [
+      [
+       30.125,
+       8.37499
+      ],
+      [
+       29.5,
+       15
+      ],
+      [
+       24.5,
+       14.5
+      ],
+      [
+       16,
+       9.625
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.0333333
+     ],
+     "values": [
+      false,
+      true
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.133333
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "3_hit"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      0.0666667,
+      0.2
+     ],
+     "values": [
+      true,
+      false,
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.2
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "3_hit_combo"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333,
+      0.166667,
+      0.2
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       9,
+       -8
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "canComboAt": 0.133333,
+   "saberAnim": "3_hit"
+  },
+  "Saber_2": {
+   "length": 0.4,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667
+     ],
+     "values": [
+      [
+       28.625,
+       -16.625
+      ],
+      [
+       32.5,
+       -5.5
+      ],
+      [
+       15.5,
+       -0.999999
+      ],
+      [
+       -8.5,
+       7.75
+      ],
+      [
+       -24,
+       8
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667
+     ],
+     "values": [
+      [
+       16.625,
+       16.375
+      ],
+      [
+       28.5,
+       27.5
+      ],
+      [
+       46.5,
+       24
+      ],
+      [
+       28.5,
+       17.75
+      ],
+      [
+       13,
+       12.25
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.4
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.133333
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "3_hit"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      0.0333333,
+      0.2
+     ],
+     "values": [
+      true,
+      false,
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.2
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "3_hit_combo"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667,
+      0.2,
+      0.233333
+     ],
+     "values": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       9,
+       -8
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "canComboAt": 0.133333,
+   "saberAnim": "3_hit"
+  },
+  "Saber_3": {
+   "length": 0.5,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667,
+      0.2
+     ],
+     "values": [
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667,
+      0.2
+     ],
+     "values": [
+      [
+       25.0625,
+       12
+      ],
+      [
+       31,
+       -17.5
+      ],
+      [
+       40.5,
+       -19.5
+      ],
+      [
+       33.5,
+       -29
+      ],
+      [
+       25.5,
+       -37
+      ],
+      [
+       21.5,
+       -42.5
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667,
+      0.2
+     ],
+     "values": [
+      [
+       29.0625,
+       13
+      ],
+      [
+       40,
+       41.5
+      ],
+      [
+       29.5,
+       43.5
+      ],
+      [
+       22.5,
+       34
+      ],
+      [
+       14.5,
+       26
+      ],
+      [
+       10.5,
+       18.5
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.5
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.366667
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "3_hit"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      0.0333333,
+      0.266667
+     ],
+     "values": [
+      true,
+      false,
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.0333333,
+      0.266667
+     ],
+     "values": [
+      false,
+      true,
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "3_hit_combo"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666666,
+      0.0999999,
+      0.133333,
+      0.166667
+     ],
+     "values": [
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       9,
+       -8
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "canComboAt": 0.366667,
+   "saberAnim": "3_hit"
+  },
+  "Up_slash": {
+   "length": 14.0,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "values": [
+      [
+       51.5,
+       -14
+      ],
+      [
+       51.5,
+       -19
+      ],
+      [
+       47.5,
+       -42.5
+      ],
+      [
+       32.25,
+       -43.5
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      2,
+      3,
+      4,
+      5
+     ],
+     "values": [
+      [
+       28.5,
+       41
+      ],
+      [
+       28.5,
+       46
+      ],
+      [
+       31.5,
+       24.5
+      ],
+      [
+       28.75,
+       25.5
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      14
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      11
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_cancel_attack"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Up_slash"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      2,
+      6
+     ],
+     "values": [
+      false,
+      true,
+      false
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      2,
+      6
+     ],
+     "values": [
+      true,
+      false,
+      true
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "saberAnim": "Up_slash"
+  },
+  "Uppercut": {
+   "length": 0.166667,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0.1,
+      0.133333
+     ],
+     "values": [
+      0,
+      1
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.1
+     ],
+     "values": [
+      false,
+      true
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Uppercut"
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Uppercut"
+     ]
+    },
+    {
+     "index": 4,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.1,
+      0.133333
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0,
+      0.0333333,
+      0.099
+     ],
+     "values": [
+      [
+       0,
+       2
+      ],
+      [
+       15,
+       -7
+      ],
+      [
+       7,
+       -6
+      ]
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0,
+      0.1
+     ],
+     "values": [
+      false,
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0.0999999,
+      0.133333
+     ],
+     "values": [
+      [
+       15,
+       10.25
+      ],
+      [
+       38.5,
+       13.5
+      ]
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0.0999999,
+      0.133333
+     ],
+     "values": [
+      [
+       -2,
+       15.25
+      ],
+      [
+       21.5,
+       18.5
+      ]
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0,
+      0.0999999
+     ],
+     "values": [
+      true,
+      false
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "saberAnim": "Uppercut"
+  },
+  "Uppercut_End": {
+   "length": 0.166667,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.1
+     ],
+     "values": [
+      6,
+      7,
+      7
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [],
+     "values": []
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [],
+     "values": []
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0,
+      0.0833333
+     ],
+     "values": [
+      true,
+      false
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [
+      0.0416667
+     ],
+     "values": [
+      {
+       "args": [],
+       "method": "_can_combo"
+      }
+     ]
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Uppercut"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Uppercut"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333
+     ],
+     "values": [
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       7,
+       -7
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    8,
+    9,
+    10
+   ],
+   "canComboAt": 0.0416667,
+   "saberAnim": "Uppercut"
+  },
+  "Uppercut_Loop": {
+   "length": 0.166667,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0
+     ],
+     "values": [
+      5
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       24,
+       -42
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       20,
+       24
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [],
+     "values": []
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Uppercut"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Uppercut"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333,
+      0.125
+     ],
+     "values": [
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       7,
+       -7
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "saberAnim": "Uppercut"
+  },
+  "Uppercut_intro": {
+   "length": 0.133333,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.1,
+      0.133333
+     ],
+     "values": [
+      2,
+      3,
+      4,
+      5,
+      5
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:position",
+     "times": [
+      0,
+      0.0666667,
+      0.1
+     ],
+     "values": [
+      [
+       23,
+       -17.7188
+      ],
+      [
+       23,
+       -30.2188
+      ],
+      [
+       20,
+       -38.5
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:shape:extents",
+     "times": [
+      0,
+      0.0666667,
+      0.1
+     ],
+     "values": [
+      [
+       16,
+       31.7188
+      ],
+      [
+       16,
+       19.2188
+      ],
+      [
+       13,
+       14.5
+      ]
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:visible",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 4,
+     "type": "method",
+     "path": ".",
+     "times": [],
+     "values": []
+    },
+    {
+     "index": 5,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Uppercut"
+     ]
+    },
+    {
+     "index": 6,
+     "type": "value",
+     "path": "Saber_Content/Hitbox/CollisionShape2D:disabled",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 7,
+     "type": "value",
+     "path": "Saber_Content/Hitbox:monitorable",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    },
+    {
+     "index": 8,
+     "type": "value",
+     "path": "../Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Uppercut"
+     ]
+    },
+    {
+     "index": 9,
+     "type": "value",
+     "path": "../Sprite:frame",
+     "times": [
+      0,
+      0.0333333,
+      0.0666667,
+      0.1
+     ],
+     "values": [
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "index": 10,
+     "type": "value",
+     "path": "Saber_Content/AnimatedSprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       7,
+       -7
+      ]
+     ]
+    }
+   ],
+   "bodyFrames": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "saberAnim": "Uppercut"
+  },
+  "id_447": {
+   "length": 0.001,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Sprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       0,
+       0
+      ]
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Sprite:frame",
+     "times": [
+      0
+     ],
+     "values": [
+      1
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Sprite:visible",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    }
+   ],
+   "bodyFrames": [
+    1
+   ]
+  },
+  "Switch_In": {
+   "length": 0.25,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Spawn"
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Sprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       0,
+       0
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Sprite:playing",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Sprite:frame",
+     "times": [
+      0,
+      0.05,
+      0.1,
+      0.15,
+      0.2,
+      0.3
+     ],
+     "values": [
+      4,
+      6,
+      8,
+      10,
+      13,
+      15
+     ]
+    },
+    {
+     "index": 4,
+     "type": "value",
+     "path": "Sprite:visible",
+     "times": [
+      0
+     ],
+     "values": [
+      true
+     ]
+    }
+   ],
+   "bodyFrames": [
+    4,
+    6,
+    8,
+    10,
+    13,
+    15
+   ]
+  },
+  "Switch_Out": {
+   "length": 0.0833334,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Sprite:animation",
+     "times": [
+      0,
+      0.0416667
+     ],
+     "values": [
+      "Victory",
+      "Leave"
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Sprite:position",
+     "times": [
+      0
+     ],
+     "values": [
+      [
+       0,
+       0
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Sprite:playing",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Sprite:frame",
+     "times": [
+      0,
+      0.0416667
+     ],
+     "values": [
+      3,
+      3
+     ]
+    },
+    {
+     "index": 4,
+     "type": "value",
+     "path": "Sprite:visible",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    }
+   ],
+   "bodyFrames": [
+    3,
+    3
+   ]
+  },
+  "Teleport_In": {
+   "length": 0.85,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Sprite:animation",
+     "times": [
+      0
+     ],
+     "values": [
+      "Spawn"
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Sprite:position",
+     "times": [
+      0,
+      0.45
+     ],
+     "values": [
+      [
+       0,
+       -480
+      ],
+      [
+       0,
+       0
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Sprite:playing",
+     "times": [
+      0,
+      0.8,
+      0.85
+     ],
+     "values": [
+      false,
+      false,
+      true
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Sprite:frame",
+     "times": [
+      0,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8
+     ],
+     "values": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      8,
+      11,
+      12,
+      16,
+      17
+     ]
+    }
+   ],
+   "bodyFrames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    8,
+    11,
+    12,
+    16,
+    17
+   ]
+  },
+  "Teleport_Out": {
+   "length": 1.16667,
+   "tracks": [
+    {
+     "index": 0,
+     "type": "value",
+     "path": "Sprite:animation",
+     "times": [
+      0,
+      0.0833333
+     ],
+     "values": [
+      "Victory",
+      "Leave"
+     ]
+    },
+    {
+     "index": 1,
+     "type": "value",
+     "path": "Sprite:position",
+     "times": [
+      0.0833333,
+      0.375,
+      1
+     ],
+     "values": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       -480
+      ]
+     ]
+    },
+    {
+     "index": 2,
+     "type": "value",
+     "path": "Sprite:playing",
+     "times": [
+      0
+     ],
+     "values": [
+      false
+     ]
+    },
+    {
+     "index": 3,
+     "type": "value",
+     "path": "Sprite:frame",
+     "times": [
+      0,
+      0.0416667,
+      0.0833333,
+      0.125,
+      0.166667,
+      0.208333,
+      0.25,
+      0.291667,
+      0.333333,
+      0.375
+     ],
+     "values": [
+      2,
+      3,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   ],
+   "bodyFrames": [
+    2,
+    3,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  }
+ },
+ "muzzleTracks": {},
+ "nodes": {
+  "Sprite": {
+   "type": "",
+   "parent": ".",
+   "animation": "Spawn",
+   "frame": 1
+  },
+  "AnimatedSprite": {
+   "type": "AnimatedSprite",
+   "parent": "Z_Saber_Manager/Saber_Content",
+   "position": [
+    0,
+    2
+   ],
+   "offset": [
+    0,
+    -2
+   ],
+   "animation": "Spin",
+   "frame": 1
+  },
+  "Hitbox": {
+   "type": "",
+   "parent": "Z_Saber_Manager/Saber_Content"
+  },
+  "CollisionShape2D": {
+   "type": "",
+   "parent": "Hurtbox"
+  }
+ },
+ "stats": {
+  "extResources": 54,
+  "atlasTextures": 422,
+  "spriteFramesSets": 5,
+  "animations": 27,
+  "tracks": 249,
+  "muzzleTracks": 0
+ }
+}

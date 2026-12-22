@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../SilksongPath.props" Condition="Exists('../SilksongPath.props')" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RestoreAdditionalProjectSources>
+      https://nuget.bepinex.dev/v3/index.json;https://git.silksong-modding.org/api/packages/silksong-modding/nuget/index.json
+    </RestoreAdditionalProjectSources>
+    <AssemblyTitle>MegaManXInSilksong</AssemblyTitle>
+    <Version>0.1.0</Version>
+    <ModName>MegaManXInSilksong</ModName>
+  </PropertyGroup>
+
+  <!-- Release 包：静默本 Mod 日志、不生成 PDB。Debug 构建保留全部排障日志。 -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DefineConstants>$(DefineConstants);RELEASE</DefineConstants>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Analyzers" Version="1.0.8" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" />
+    <PackageReference Include="Hamunii.BepInEx.AutoPlugin" Version="2.0.1" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+    <!-- 【v140】ModMenu 不再作为编译期依赖：ModMenuSettings 走纯反射，
+         未安装前置时本 DLL 元数据不含 ModMenu 程序集引用，不会 JIT 失败。
+         无前置时由 NativeSettingsMenu 自行注入原生 Options 设置入口。 -->
+  </ItemGroup>
+
+  <!-- 本地游戏 DLL（调试）：直接使用安装的 Managed 目录，最贴近实际运行环境 -->
+  <Choose>
+    <When Condition="Exists('$(SilksongFolder)') And '$(Configuration)' == 'Debug'">
+      <PropertyGroup>
+        <ManagedDir>$(SilksongFolder)\Hollow Knight Silksong_Data\Managed\</ManagedDir>
+      </PropertyGroup>
+      <ItemGroup>
+        <LocalReferences Include="$(ManagedDir)*.dll"
+                         Exclude="$(ManagedDir)Mono*.dll;$(ManagedDir)netstandard.dll;$(ManagedDir)System*.dll;$(ManagedDir)mscorlib.dll" />
+        <Reference Include="@(LocalReferences)" Private="false" Publicize="true" />
+      </ItemGroup>
+    </When>
+    <Otherwise>
+      <ItemGroup>
+        <PackageReference Include="Silksong.GameLibs" Version="1.2.0-silksong1.0.30000" />
+        <PackageReference Include="UnityEngine.Modules" Version="6000.0.50" IncludeAssets="compile" />
+      </ItemGroup>
+    </Otherwise>
+  </Choose>
+
+  <ItemGroup>
+    <!-- 判定框可视化已拆成独立 mod（../HitboxDebugMod），主 mod 不再编译此类 -->
+    <Compile Remove="HitboxDebugDraw.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../assets/baked/**/*.png" Link="Assets/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- 音效：预转好的 44100Hz/单声道/16-bit PCM 裸数据（见 tools/legacy_extract） -->
+    <EmbeddedResource Include="../assets/audio/*.raw" Link="Assets/audio/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- 编译后自动复制到游戏 plugins 目录 -->
+  <Target Name="CopyMod" AfterTargets="PostBuildEvent" Condition="'$(SilksongPluginsFolder)' != '' And '$(SkipCopyMod)' != 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(SilksongPluginsFolder)" />
+    <Copy SourceFiles="$(TargetDir)/$(TargetName).pdb" DestinationFolder="$(SilksongPluginsFolder)" Condition="Exists('$(TargetDir)/$(TargetName).pdb')" />
+  </Target>
+</Project>

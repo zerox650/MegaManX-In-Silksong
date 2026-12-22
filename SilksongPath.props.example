@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- Copy this file to SilksongPath.props and set your own install paths. -->
+    <SilksongFolder>C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight Silksong</SilksongFolder>
+    <SilksongPluginsFolder>$(SilksongFolder)\BepInEx\plugins\megamanx-insilksong</SilksongPluginsFolder>
+  </PropertyGroup>
+</Project>

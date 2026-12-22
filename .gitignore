@@ -1,0 +1,34 @@
+# Build outputs
+**/bin/
+**/obj/
+*.pdb
+*.deps.json
+
+# Local machine paths
+SilksongPath.props
+
+# Development / diagnostics (not part of the shipped mod)
+_diag/
+_backup*/
+_quarantine*/
+.workbuddy/
+tools/x6_work/
+*.miora
+*.log
+*.cs.bak*
+
+# Release staging folders (ship the .zip assets instead)
+Releases/MegaManXInSilksong-v*/
+
+# Source-image working files (only assets/baked and assets/audio are embedded)
+assets/raw/
+assets/legacy_audio/
+assets/legacy_extracted/
+*.jpg
+*.jpeg
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/
