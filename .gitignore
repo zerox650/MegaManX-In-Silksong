@@ -26,6 +26,7 @@ assets/legacy_audio/
 assets/legacy_extracted/
 *.jpg
 *.jpeg
+!docs/cover.jpg
 
 # OS / editor
 .DS_Store
