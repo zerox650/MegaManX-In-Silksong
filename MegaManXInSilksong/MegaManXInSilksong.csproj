@@ -52,7 +52,7 @@
   </Choose>
 
   <ItemGroup>
-    <!-- 判定框可视化已拆成独立 mod（../HitboxDebugMod），主 mod 不再编译此类 -->
+    <!-- 判定框可视化不属于主 mod，不编译此类 -->
     <Compile Remove="HitboxDebugDraw.cs" />
   </ItemGroup>
 
