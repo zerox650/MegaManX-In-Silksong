@@ -81,6 +81,12 @@ public sealed class HeroVisualController : MonoBehaviour
     private Renderer[] _sceneHornetRenderers = System.Array.Empty<Renderer>();
     private float _sceneDumpAt;
 
+    // 【v161 性能根治】OnPreCull 每个相机每帧调用，旧版每次都 GetComponentsInChildren<MeshRenderer>(true)
+    // 造成接管态持续掉帧。改为缓存 hero 层级 MeshRenderer，0.1s 低频刷新，每帧只压缓存数组。
+    private MeshRenderer[] _cachedHeroMeshes = System.Array.Empty<MeshRenderer>();
+    private float _heroMeshScanAt;
+    private HeroController _cachedMeshOwner;
+
     // 【2026-12-05 大白蜂攻击特效消失根治】接管期间 OnPreCull 会把 hero 本体/子级
     // 以及全场景 hornet Renderer 设 forceRenderingOff=true；交还渲染时必须逐个还原，
     // 否则切回大黄蜂后她的攻击月牙 mesh 永远 off（日志实证：交还后攻击特效消失）。
@@ -108,7 +114,14 @@ public sealed class HeroVisualController : MonoBehaviour
         // 本体 mesh 全程都该隐藏（宿主过场可能在渲染阶段把它点亮）。
         var hero = HeroController.instance;
         if (hero == null) return;
-        var meshes = hero.GetComponentsInChildren<MeshRenderer>(true);
+        // 【v161】缓存 hero 层级 MeshRenderer，避免每相机每帧全层级组件扫描。
+        if (_cachedMeshOwner != hero || Time.unscaledTime >= _heroMeshScanAt)
+        {
+            _heroMeshScanAt = Time.unscaledTime + 0.1f;
+            _cachedMeshOwner = hero;
+            _cachedHeroMeshes = hero.GetComponentsInChildren<MeshRenderer>(true);
+        }
+        var meshes = _cachedHeroMeshes;
         int restored = 0;
         for (int i = 0; i < meshes.Length; i++)
         {
@@ -2189,6 +2202,8 @@ public sealed class HeroVisualController : MonoBehaviour
             // 打断原生冲刺→疾跑(sprintFSM TRY SPRINT)衔接 → 冲刺一段距离后跑速退回慢档。
             // no_input 残留自愈只服务洛克人接管期；交还后大黄蜂完全交给宿主原生链。
             if (!ActiveTakeover) { _noInputProbeStreak = 0; return; }
+            // 【v151】钟道站/快速传送面板与骑行过场期间，no_input 是宿主的正当过场态
+            if (BellwayTravelDiag.IsActive) { _noInputProbeStreak = 0; return; }
             if (NovaInvulnShared.RespawnGuard) { _noInputProbeStreak = 0; return; }
             // 【2026-12-22 换场景四连故障根治】EnterHero/EXITING_LEVEL 期间
             // hero_state=no_input 是宿主的正常过场态，不是卡死；此时强改

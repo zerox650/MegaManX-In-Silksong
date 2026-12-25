@@ -241,6 +241,8 @@ internal static class DoorTransitionUnblock
         System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
     private static readonly System.Reflection.BindingFlags BFS = BF | System.Reflection.BindingFlags.Static;
     private static int _lastSkipState = -1;
+    // 【v167】刚进入新场景后的防弹回保护窗口到期时间（unscaledTime）。
+    private static float _postEntryGraceUntil;
 
     private static object Get(object obj, string name)
     {
@@ -313,9 +315,24 @@ internal static class DoorTransitionUnblock
                 _lastSkipState = gsNum;
                 MegaManXPlugin.Log?.LogDebug($"[DOORskip] gmState={gsNum} (transition) skip all door fixes");
             }
+            // 【v167】过场期间持续刷新保护期到期时间：进入新场景时宿主把角色放到
+            // top/bottom 入口门 trigger 上并以 SPEED_TO_ENTER_SCENE_DOWN 落下；
+            // 过场结束那一帧角色常仍站在入口门内且 onGround=True/vy=0，若这时
+            // doorVelocityGateFix 把 vy 改成 -0.05，就会立刻触发"返回上一个场景"的门
+            // → 用户实测高速下跳 Bonetown bot2→Tut_01 top1 后人物消失又被弹回 Bonetown
+            // （日志 5991 [DOORfix] vy=0.00->-0.05 后 5997 scene=Bonetown 铁证）。
+            _postEntryGraceUntil = Time.unscaledTime + 0.6f;
             return;
         }
-        _lastSkipState = -1;
+        if (_lastSkipState >= 0 && _lastSkipState != 4)
+        {
+            // 过场刚结束：0.6s 内不做任何 door fix（不改朝向/isHeroInPosition/vy）。
+            // 原生 vy<0 的下落过门判定不受影响，只是不让本补丁替玩家"补一脚"弹回旧场景。
+            _lastSkipState = -1;
+            MegaManXPlugin.Log?.LogDebug("[DOORskip] post-entry grace 0.6s (no door fixes, avoid instant bounce-back)");
+            if (Time.unscaledTime < _postEntryGraceUntil) return;
+        }
+        else if (Time.unscaledTime < _postEntryGraceUntil) return;
 
         // 宿主自己的硬门槛（这些为 true 时原生本来就不让过，不能强行放行）：
         var cs = hero.cState;

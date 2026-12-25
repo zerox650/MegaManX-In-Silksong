@@ -3,7 +3,7 @@
 把《洛克人 X》系列的角色、盔甲与战斗系统搬进《空洞骑士：丝之歌》的 BepInEx 5 Mod。
 以《洛克人 X6 / Code Red》的逐帧判定与动画数据为基准，自研投射物、近战判定、能量与拼刀系统，并在原生存档与场景流程下接管大黄蜂。
 
-> 当前版本：**v1.0.1**（对应 `Releases/MegaManXInSilksong-v1.0.1.zip`）
+> 当前版本：**v1.0.2**（对应 `Releases/MegaManXInSilksong-v1.0.2.zip`）
 
 ## 功能概览
 
@@ -20,7 +20,7 @@
 ## 安装
 
 1. 安装 BepInEx 5（Silksong 1.0.30000 对应版本）。
-2. 解压 `Releases/MegaManXInSilksong-v1.0.1.zip`，将其中 `BepInEx/plugins/megamanx-insilksong/` 整个目录复制到游戏根目录对应位置：
+2. 解压 `Releases/MegaManXInSilksong-v1.0.2.zip`，将其中 `BepInEx/plugins/megamanx-insilksong/` 整个目录复制到游戏根目录对应位置：
    ```
    <Silksong>/BepInEx/plugins/megamanx-insilksong/
      ├── MegaManXInSilksong.dll
@@ -57,6 +57,14 @@ dotnet build MegaManXInSilksong/MegaManXInSilksong.csproj -c Release -p:SkipCopy
 - `assets/baked/**/*.png` 与 `assets/audio/*.raw` 作为嵌入资源编入 DLL；改动 PNG 后必须重新编译。
 
 ## 版本记录
+
+### v1.0.2
+- 植被与投射物命中链收敛：草 / 树莓等软植被可正常割取与采集、X 子弹命中软植被后穿透不消失；排除 v92 空间重定向、割后残草残碰撞、`Scene Appearance Region` 场景外观体积与 `DebrisPiece` / `ObjectBounce` 动态碎块吞弹。
+- 战斗与手感修复：原生下劈命中敌人正常回能（X +5 / Zero +2 / 终甲 +1）；猎鹰甲防护盾可伤害带 `HealthManager` 的 trigger 木桩；雪山寒冷 / 冷水 / 脏水环境免疫；高速移动过场景不再弹回上一场景。
+- 菜单与设置修复：原生 Options 的 MegaManX 设置页不再空白、返回不再卡死；穿戴猎鹰甲与换人后的血条 / 帧率恢复正常。
+- 平衡调整：猎鹰甲千兆针雨改为 12 列 / 每波 6 发均匀铺满全屏、单发固定伤害 20。
+- 性能修复：移除坐椅子后 1Hz 存档诊断心跳的全程序集类型扫描，根治移动时每秒一次的帧时间抽动；接管态 HUD / OnPreCull / 环境免疫热路径降载。
+- Release DLL SHA256：`085afcc44f5054de65589951d90b794fea658442e35f5f9f8c3baafa6a087720`
 
 ### v1.0.1
 - 修复丝母地面地刺（`Spike Collider`）无法被 Zero 打中/打下去：临时伤害源 `DamageEnemies.Tinked` 等 `UnityEvent` 未初始化导致原生 tink 链在 `OnTinkEffectTink()` 抛 NRE。

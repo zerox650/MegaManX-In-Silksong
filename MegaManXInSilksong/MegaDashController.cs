@@ -149,6 +149,8 @@ public sealed class MegaDashController : MonoBehaviour
     private float _carryAge;
     // 【冲刺跳诊断】每 0.1s 打一次起跳后的实际速度，供实机确认"高速是否维持"。
     private float _carryDiagNext;
+    // 【v167】过场期间暂停速度写入、过场结束第一帧清掉冲刺带速（对齐 FalconFlightController）。
+    private bool _transitionedWhileActive;
     // 【空冲水平诊断】每 0.1s 打一次空冲的实际 Y 速度与重力，确认无下坠。
     private float _airDashDiagNext;
     // 【2026-12-02 冲刺跳高速丢失根治】起跳当帧宿主 onGround 仍为 true，
@@ -1217,8 +1219,36 @@ public sealed class MegaDashController : MonoBehaviour
     }
 
     /// <summary>唯一的速度写入点（自己 FixedUpdate，执行顺序 10000 晚于宿主）。</summary>
+    // 【v167】过场期速度总闸（同帧只反射一次，避免每帧热路径开销）：
+    // 与 FalconFlightController.InLevelTransition 完全同款口径——过场期间一律不写
+    // X/Y 速度、不钳下坠、不改朝向，让宿主 EnterScene 的 ResetMotion/SetPosition2D/
+    // SPEED_TO_ENTER_SCENE_DOWN 全权完成入口吸附；过场结束第一帧 ResetState 清掉
+    // 冲刺相位、dashJumping 动量与残影、恢复重力，绝不把旧场景高速带进新场景。
+    private int _transitionGuardFrame = -1;
+    private bool _transitionGuardSkip;
+    private bool LevelTransitionGuard()
+    {
+        if (_transitionGuardFrame == Time.frameCount) return _transitionGuardSkip;
+        _transitionGuardFrame = Time.frameCount;
+        if (FalconFlightController.InLevelTransition())
+        {
+            _transitionedWhileActive = true;
+            _transitionGuardSkip = true;
+            return true;
+        }
+        if (_transitionedWhileActive)
+        {
+            _transitionedWhileActive = false;
+            ResetState();
+            _log?.LogInfo("[MMX][DASHdiag] level transition ended -> ResetState (clear dash carry)");
+        }
+        _transitionGuardSkip = false;
+        return false;
+    }
+
     private void FixedUpdate()
     {
+        if (LevelTransitionGuard()) return;
         ApplyDashVelocity();
         ClampFallSpeed();
     }
@@ -1258,6 +1288,7 @@ public sealed class MegaDashController : MonoBehaviour
     private void LateUpdate()
     {
         if (!HeroVisualController.ActiveTakeover || _rb == null) return;
+        if (LevelTransitionGuard()) return;
         // 【v101】受击击退窗口内不要让冲刺接管夺回速度。
         // Patch_HurtKnockbackMove 在 HeroController.Move Postfix 写回击退，而这里
         // （以及 FixedUpdate 的 ApplyDashVelocity）原本随后又写 _desiredVel，

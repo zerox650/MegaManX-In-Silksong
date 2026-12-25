@@ -22,9 +22,26 @@ public sealed class HitboxDebugOverlay : MonoBehaviour
     private Action _onToggle;
     private Func<bool> _drawMelee, _drawEnemies, _drawProps, _drawNearby;
 
-    // ---- 跨程序集反射读主 mod 的 MeleeCombat.Instance ----
+    // ---- 跨程序集反射读主 mod 的 MeleeCombat.Instance / BusterProjectiles.Instance ----
     private static readonly Type MeleeType = FindMeleeType();
     private static object MeleeInstance => GetStaticProp(MeleeType, "Instance");
+    private static readonly Type BusterType = FindBusterType();
+    private static object BusterInstance => GetStaticProp(BusterType, "Instance");
+    private static IReadOnlyList<Vector4> GetBigWaveBoxes()
+    {
+        var raw = GetProp(BusterInstance, "DebugBigWaveBoxes") as IEnumerable<Vector4>;
+        return raw is IReadOnlyList<Vector4> list ? list : raw?.ToList();
+    }
+
+    private static Type FindBusterType()
+    {
+        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            var t = asm.GetType("MegaManXInSilksong.BusterProjectiles", false);
+            if (t != null) return t;
+        }
+        return null;
+    }
 
     // 【v78】受击盒 HeroBox.box —— 敌人攻击/抓取判定真正用的盒。
     // 青色物理盒 GetComponent<BoxCollider2D>() 只是物理碰撞，本 overlay 从没画过受击盒，
@@ -222,6 +239,12 @@ public sealed class HitboxDebugOverlay : MonoBehaviour
             Vector2 size = GetProp(melee, "DebugSize") is Vector2 s ? s : Vector2.zero;
             GUILayout.Label($"clip={clip ?? "-"} t={t:0.000} window={(windowOpen ? "OPEN" : "closed")}");
             GUILayout.Label($"判定盒 center=({center.x:0.00},{center.y:0.00}) size=({size.x:0.00},{size.y:0.00})");
+            var bigWaves = GetBigWaveBoxes();
+            if (bigWaves != null && bigWaves.Count > 0)
+            {
+                var b4 = bigWaves[0];
+                GUILayout.Label($"大剑气判定盒 x{bigWaves.Count} c=({b4.x:0.00},{b4.y:0.00}) size=({b4.z:0.00},{b4.w:0.00}) [紫框]");
+            }
         }
         else if (_drawMelee?.Invoke() == true && melee == null)
         {
@@ -313,6 +336,21 @@ public sealed class HitboxDebugOverlay : MonoBehaviour
                     DrawTarget(col, hasHitbox ? boxCenter : Vector2.zero, hasHitbox ? boxSize : Vector2.zero,
                                new Color(0.3f, 0.5f, 1f), heroPos);
             }
+
+        // 【v160】大剑气虚拟判定盒（亮紫色）：投射物不是 Collider2D，按 8 后由反射快照绘制
+        if (_drawMelee?.Invoke() != false)
+        {
+            var boxes = GetBigWaveBoxes();
+            if (boxes != null)
+                foreach (var b4 in boxes)
+                {
+                    var center = new Vector2(b4.x, b4.y);
+                    var size = new Vector2(b4.z, b4.w);
+                    Color c = new Color(0.86f, 0.25f, 1f);
+                    BoxScreen(center, size, c);
+                    CrossScreen(center, 0.25f, c);
+                }
+        }
 
         if (_drawNearby?.Invoke() != false)
         {

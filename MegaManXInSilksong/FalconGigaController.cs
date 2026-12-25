@@ -204,7 +204,10 @@ public sealed class FalconGigaController : MonoBehaviour
         float jitter = Mathf.Max(0f, cfg.falconGigaSpearJitterPx) / BakedSpriteSheet.PixelsPerUnit;
         float scaleVar = Mathf.Clamp01(cfg.falconGigaSpearScaleVariance);
         float speedVar = Mathf.Clamp01(cfg.falconGigaSpearSpeedVariance);
-        float scan = laneStep * 0.37f;
+        // 【v177】每波 n 发直接按 span/n 均匀铺满全屏，不再隐含 n == lanes/2 的假设。
+        // 旧版 i*laneStep*2 在 PerWave=4 / Lanes=12 时只覆盖左半屏 → 实测"画面一大片空荡"。
+        float colStep = span / Mathf.Max(1, n);
+        float scan = colStep * 0.37f;
         int wave = _waveIndex++;
 
         // 【v32 用户定案·针雨重做】
@@ -216,8 +219,8 @@ public sealed class FalconGigaController : MonoBehaviour
         {
             for (int i = 0; i < n; i++)
             {
-                // 列位置：按波次横向扫描 + 列步长，落在屏幕内。
-                float raw = -spread + wave * scan + i * laneStep * 2f;
+                // 列位置：按波次横向扫描 + 等距列步长，n 发铺满 [-spread, +spread)。
+                float raw = -spread + wave * scan + i * colStep;
                 float ox = ((raw % span) + span) % span - spread + Random.Range(-jitter, jitter);
                 bool fromTop = ((i + wave) & 1) == 0;   // 列交替：偶上奇下，波次错开
                 float s = visualScale * (1f + Random.Range(-scaleVar, scaleVar));

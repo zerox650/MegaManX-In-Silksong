@@ -37,6 +37,12 @@ public static class DamageService
     // 每次器物命中把它移到英雄位置复用。与英雄完全隔离，绝不污染宿主受击链。
     private static GameObject _propSource;
     private static DamageEnemies _propSourceDe;
+    // 【v145/v146】X 与 Zero 命中带 RecoilHero 的器物时，原生 TinkEffect 会直接调
+    // HeroController.RecoilLeft/Right/Down 把玩家弹开。X 远处连射每发弹一次 → 持续后退；
+    // Zero 光剑砍器物也被弹退，手感很怪。本标志只在同一 Hit() 同步栈内生效，
+    // 由 Patch_TinkEffect_PropExactPosition 读取并临时关闭 TinkEffect.RecoilHero，
+    // 不影响火花/音效/FSM/器物破坏/pogo，也不影响拼刀与受击击退。
+    public static bool SuppressPropRecoil;
     private static void EnsurePropSource(Vector2 at)
     {
         if (_propSource == null)
@@ -250,6 +256,10 @@ public static class DamageService
         var hero = HeroController.instance;
         if (hero == null) return false;
 
+        // 【v156】保留原始命中对象：v92 本体重定向可能把目标换成附近 Breakable/TinkEffect，
+        // 堵门感染藤蔓（BreakableInfectedVine）必须按原始命中链来判定补调。
+        var origTarget = target;
+        SuppressPropRecoil = TuningConfig.Values.propHitRecoilEnabled == 0;
         try
         {
             // 关键：清掉宿主的"命中后闪避无敌"，否则连射/连斩会被吞刀。
@@ -287,7 +297,17 @@ public static class DamageService
                 {
                     if (hc[i] == null) continue;
                     string cn = hc[i].GetType().Name;
-                    if (cn == "Breakable" || cn == "TinkEffect") { hasHost = true; break; }
+                    // 【v158 根治】原版 HitTaker.Hit 会沿 collider 自身/父链收集全部
+                    // IHitResponder。Moss Vine Cluster 堵门藤蔓自带 ReceivedDamageProxy
+                    // （实现 IHitResponder）+ PlayMakerTriggerEnter2D，本就是合法受击宿主；
+                    // v92 过去只认 Breakable/TinkEffect，把它错误重定向到 5.9 单位外
+                    // 无关的 moss_ball_break (12) 苔藓球，导致藤蔓永远收不到命中。
+                    // 凡自身/父链已有合法 responder（或 v94/v113/v156 补调目标）一律
+                    // 禁止空间重定向，与原版骨钉行为对齐。
+                    if (cn == "Breakable" || cn == "TinkEffect" ||
+                        cn == "BreakableInfectedVine" || cn == "ChainInteraction" ||
+                        hc[i] is IHitResponder)
+                    { hasHost = true; break; }
                 }
                 // 【v105 捕鱼小游戏打不到鱼根治】鱼本身自带 IHitResponder + 受击 FSM，
                 // 是完整可命中目标（日志 [PROPdiag] responder + FSM fired 已证实）。
@@ -299,7 +319,12 @@ public static class DamageService
                 bool catchingGameFish = tname.IndexOf("Catching Game Fish", System.StringComparison.OrdinalIgnoreCase) >= 0
                     || tname.IndexOf("Splash Surface", System.StringComparison.OrdinalIgnoreCase) >= 0
                     || tname.IndexOf("Waterfall", System.StringComparison.OrdinalIgnoreCase) >= 0;
-                if (!hasHost && !catchingGameFish)
+                // 【v164】草/树莓等植被采集物一律禁止 v92 空间重定向！
+                // 日志铁证 `[PROPredir] green_grass_mid (6) -> moss_ball_break (4) (Breakable) d=3.7`、
+                // `green_grass_tri (7) -> moss_stalac (Breakable) d=4.9`：草本身无 Breakable/IHitResponder，
+                // 被挪到 3~5 单位外无关苔藓球并打碎，造成「草/果不交互，却破坏了轨迹外目标」。
+                // 【v156】命中链含堵门感染藤蔓时同样禁止重定向。
+                if (!hasHost && !catchingGameFish && !HasInfectedVine(origTarget) && !IsFoliageOrBerry(origTarget))
                 {
                     float bd = float.MaxValue, td = float.MaxValue;
                     var nearBr = FindNearestPropHostByType(target.transform.position, "Breakable", 6f, out bd);
@@ -467,6 +492,10 @@ public static class DamageService
                 catch { }
             }
 
+            // 【v157】诊断：命中链含藤蔓/布条/链器物时打印宿主真实类型，区分哪些能被
+            // IHitResponder 直接打中、哪些只靠 OnTriggerEnter2D（需 v156 补调）。
+            if (nailLike) DumpVineHitDiag(origTarget, target);
+
             HitTaker.Hit(target, inst);
 
             // 【v94 建立 / v113 扩展 链式器物破坏】反编译 ChainAttackForce/ChainInteraction/HitTaker：
@@ -476,6 +505,10 @@ public static class DamageService
             // v94 的"必须有 ChainAttackForce"前提不满足(日志 CHAINdiag=0) → 放宽为直接认
             // 父链 ChainInteraction。详见 TryChainBreak。
             if (nailLike) TryChainBreak(target, direction, damage, stun, atkType, ignoreInvulnerable);
+
+            // 【v156】堵门感染藤蔓 BreakableInfectedVine：X 子弹 / Zero 光剑无真实攻击 collider，
+            // 无法触发其 OnTriggerEnter2D("Nail Attack"/"Hero Spell")，按原版效果主动补调。
+            if (nailLike) TryBreakInfectedVine(origTarget);
 
             // 【v58 能量系统】命中敌人回能：只对有 HealthManager 的真敌人，且该攻击未被标记为 noEnergy。
             // 普通攻击 +5（终甲下 +1，等离子球除外）；特殊/千兆/盾等攻击由调用方传 noEnergy=true 排除。
@@ -488,6 +521,10 @@ public static class DamageService
             // 按原版 TinkEffect.TryDoTinkReactionNoDamager 补发 TINK <DIR> 到它的
             // Hit Animate FSM；只发给监听该事件的 FSM，不打 HIT/DAMAGE，不打开面板。
             if (nailLike) TryTinkHit(target, direction);
+
+            // 【v164】植被/果实补调必须传 origTarget：即使 future 有其他重定向，也绝不把
+            // 采集交互作用到错误对象上（v163 的 target 正是被 v92 挪走的 moss_ball_break）。
+            if (nailLike) SimulateFoliageBerryTouch(origTarget);
 
             // 【2026-12-05 第九轮·铃铛/尖刺只能交互一次根治】
             // 反编译 Assembly-CSharp.dll 证据：
@@ -629,6 +666,10 @@ public static class DamageService
             string shortTrace = trace.Length > 700 ? trace.Substring(0, 700) : trace;
             _log?.LogWarning($"DamageService.Hit failed: {e.Message} target={target?.name}\n{shortTrace}");
             return false;
+        }
+        finally
+        {
+            SuppressPropRecoil = false;
         }
     }
 
@@ -892,6 +933,396 @@ public static class DamageService
             _log?.LogWarning(sb.ToString());
         }
         catch { }
+    }
+
+    /// <summary>【v156】命中目标自身/父链/子链/兄弟子树中是否有堵门感染藤蔓 BreakableInfectedVine。</summary>
+    private static MonoBehaviour FindInfectedVine(GameObject target)
+    {
+        if (target == null) return null;
+        try
+        {
+            var t = System.Type.GetType("BreakableInfectedVine, Assembly-CSharp");
+            if (t == null) return null;
+            var comps = target.GetComponentsInParent<MonoBehaviour>(true);
+            for (int i = 0; i < comps.Length; i++)
+                if (comps[i] != null && t.IsInstanceOfType(comps[i])) return comps[i];
+            var kids = target.GetComponentsInChildren<MonoBehaviour>(true);
+            for (int i = 0; i < kids.Length; i++)
+                if (kids[i] != null && t.IsInstanceOfType(kids[i])) return kids[i];
+            var parent = target.transform.parent;
+            if (parent != null)
+            {
+                var sibs = parent.GetComponentsInChildren<MonoBehaviour>(true);
+                Vector3 pos = target.transform.position;
+                for (int i = 0; i < sibs.Length; i++)
+                    if (sibs[i] != null && t.IsInstanceOfType(sibs[i]) &&
+                        Vector3.Distance(sibs[i].transform.position, pos) <= 3.5f)
+                        return sibs[i];
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private static bool HasInfectedVine(GameObject target) => FindInfectedVine(target) != null;
+
+    private static float _lastVineDiagAt = -10f;
+    private static string _lastVineDiagKey = "";
+
+    /// <summary>【v157】节流打印藤蔓/布条/链器物命中的宿主真实类型（只读，不改行为）。</summary>
+    private static void DumpVineHitDiag(GameObject origTarget, GameObject finalTarget)
+    {
+        if (origTarget == null) return;
+        try
+        {
+            string oname = origTarget.name ?? "";
+            var comps = origTarget.GetComponentsInParent<MonoBehaviour>(true);
+            string types = "";
+            bool interesting = oname.IndexOf("vine", StringComparison.OrdinalIgnoreCase) >= 0
+                || oname.IndexOf("drape", StringComparison.OrdinalIgnoreCase) >= 0
+                || oname.IndexOf("infected", StringComparison.OrdinalIgnoreCase) >= 0
+                || oname.IndexOf("pustule", StringComparison.OrdinalIgnoreCase) >= 0;
+            for (int i = 0; i < comps.Length; i++)
+            {
+                var c = comps[i];
+                if (c == null) continue;
+                string cn = c.GetType().Name;
+                if (cn == "ReceivedDamageProxy")
+                {
+                    var hf = c.GetType().GetField("handlers",
+                        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                    var hs = hf?.GetValue(c) as System.Collections.ICollection;
+                    types += cn + "(handlers=" + (hs != null ? hs.Count : -1) + "),";
+                }
+                else types += cn + ",";
+                if (cn.IndexOf("Vine", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Drape", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Chain", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    cn.IndexOf("Infect", StringComparison.OrdinalIgnoreCase) >= 0)
+                    interesting = true;
+            }
+            if (!interesting) return;
+            string key = oname + "|" + types;
+            if (Time.realtimeSinceStartup - _lastVineDiagAt < 0.75f && key == _lastVineDiagKey) return;
+            _lastVineDiagAt = Time.realtimeSinceStartup;
+            _lastVineDiagKey = key;
+            _log?.LogInfo($"[VINEdiag] hit orig={oname} final={finalTarget?.name} " +
+                          $"redirected={origTarget != finalTarget} infectedVine={HasInfectedVine(origTarget)} " +
+                          $"comps=[{types}]");
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// 【v159】判定对象是否为「场景植被/梅果采集物」而非实体墙。
+    /// 日志铁证 X 子弹 `[BULLETdiag] terrain kill col=moss_berry_fruit`：
+    /// 它的 collider 非 trigger、无 IHitResponder/HealthManager/受击 FSM，
+    /// 被 IsSolidTerrain 判成实心墙，子弹在进命中链前就被吞掉。
+    /// 这类对象名字含 berry/fruit/grass/clump/vine/plant/moss_ 且带 SpriteRenderer
+    /// 或 PlayMakerFSM 或 MossClump/IBreakerBreakable 等可交互组件；
+    /// 名字含 Terrain/Roof/Ground/Wall/Cliff/Rock/Platform/Floor 的真地形一律排除。
+    /// </summary>
+    internal static bool IsFoliageOrBerry(GameObject go)
+    {
+        if (go == null) return false;
+        try
+        {
+            // 【v164 增补】先看自身/下层是否已具备植被特征，再向上遍历：
+            // 旧版沿父链逐级先判地形名，若草/果挂在名字含 Terrain/Ground/Wall 的父节点下，
+            // 会在到达草自身之前就 return false → 既漏拦 v92 重定向也漏交互。
+            for (GameObject cur = go; cur != null;
+                 cur = cur.transform.parent != null ? cur.transform.parent.gameObject : null)
+            {
+                string n = cur.name ?? "";
+                bool vegName =
+                    n.IndexOf("berry", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("fruit", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("grass", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("clump", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("vine", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("plant", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("flower", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("bush", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("leaf", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("moss_", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (vegName)
+                {
+                    var cps = cur.GetComponents<MonoBehaviour>();
+                    for (int i = 0; i < cps.Length; i++)
+                    {
+                        var c = cps[i];
+                        if (c == null) continue;
+                        string tn = c.GetType().Name;
+                        if (c is PlayMakerFSM || c is SpriteRenderer || c is IHitResponder ||
+                            c is IBreakerBreakable || tn == "MossClump" || tn == "Grass" ||
+                            tn == "GrassCut" || tn == "GrassBehaviour")
+                            return true;
+                    }
+                }
+                if (n.IndexOf("Terrain", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Roof", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Ground", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Cliff", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Rock", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Platform", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Floor", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("Wall", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return false;
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    /// <summary>
+    /// 【v166】X 子弹命中"软植被/采集物"（草、树莓、苔藓丛、花等）后应照常触发割草/采集，
+    /// 但子弹本身不能消失（要像原版打水花一样穿过去继续飞）。
+    /// 有 Breakable / TinkEffect / IHitResponder 的硬物（苔藓球、钟乳石等）不算软植被，
+    /// 仍按原规则消耗子弹并推进破坏计数。
+    /// </summary>
+    internal static bool IsSoftVegetation(GameObject go)
+    {
+        if (!IsFoliageOrBerry(go)) return false;
+        try
+        {
+            var all = go.GetComponentsInParent<MonoBehaviour>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                var c = all[i];
+                if (c == null) continue;
+                if (c is Breakable || c is IHitResponder || c.GetType().Name == "TinkEffect")
+                    return false;
+            }
+        }
+        catch { }
+        return true;
+    }
+
+    private static readonly Dictionary<int, float> _foliageTouchedAt = new Dictionary<int, float>();
+    private static readonly HashSet<string> _foliageEventsDumped = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 【v165】已割掉的草残留碰撞盒判定。原生 GrassCut.Cut() 最后 Destroy(this)，但会把
+    /// enableColliders 重新 enabled，草根 GrassBehaviour 仍在 → collider 永久留在场景里。
+    /// 大黄蜂靠物理 OnTriggerEnter2D 触发，组件已销毁自然无反应；X 子弹/Zero 光剑是
+    /// OverlapBox 主动扫描，仍会撞上这个看不见的残留盒并被吞掉（日志铁证：割草后
+    /// 连续 `[BULLETdiag] hit col=green_grass_mid` + `comps=[GrassBehaviour,]` 共 80 次
+    /// `Buster removed: cause=target:green_grass_mid`）→ 表现为"子弹打到空气中消失"。
+    /// 判定：向上找到 GrassBehaviour 后，若整棵草（含子物体）已无任何 GrassCut 组件，
+    /// 即为割后残留 → 子弹/光剑直接跳过、不消耗。
+    /// </summary>
+    internal static bool IsCutGrassRemainder(GameObject go)
+    {
+        if (go == null) return false;
+        try
+        {
+            GameObject grassRoot = null;
+            for (Transform t = go.transform; t != null; t = t.parent)
+            {
+                var ms = t.GetComponents<MonoBehaviour>();
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    var c = ms[i];
+                    if (c != null && c.GetType().Name == "GrassBehaviour")
+                    { grassRoot = t.gameObject; break; }
+                }
+                if (grassRoot != null) break;
+            }
+            if (grassRoot == null) return false;
+            // 只要还残留任意未触发的 GrassCut（包括 callOnChildren 的子草），就不是割后状态。
+            var all = grassRoot.GetComponentsInChildren<MonoBehaviour>(true);
+            for (int i = 0; i < all.Length; i++)
+                if (all[i] != null && all[i].GetType().Name == "GrassCut") return false;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// 【v164 收窄根治】模拟大黄蜂原生攻击触碰草/树莓等采集物（仅命中目标自身，绝不碰父链/邻近对象）。
+    /// v163 实际日志暴露两类问题：
+    ///   1. v92 空间重定向把草的命中挪到 3.7~5.1 单位外 Breakable（`[PROPredir]` 铁证），
+    ///      导致草/果不交互却打碎远处苔藓球 → v164 已在 Hit 内禁止植被重定向并传 origTarget。
+    ///   2. GetComponentsInParent 反射调用整条父链 OnTriggerEnter2D + 过宽 FSM 事件关键词
+    ///      （HIT/DAMAGE/BREAK/TRIGGER）会误触发同簇/父容器破坏器。
+    /// 现只处理 target 自身组件：GrassCut→BreakSelf()；MossClump / PlayMakerUnity2DProxy
+    /// →传 layer9 玩家本体 collider 调 OnTriggerEnter2D；自身 FSM 仅发采集/触碰类事件。
+    /// </summary>
+    internal static void SimulateFoliageBerryTouch(GameObject target)
+    {
+        if (!IsFoliageOrBerry(target)) return;
+        try
+        {
+            int tid = target.GetInstanceID();
+            float now = Time.realtimeSinceStartup;
+            if (_foliageTouchedAt.TryGetValue(tid, out float last) && now - last < 0.25f) return;
+            _foliageTouchedAt[tid] = now;
+
+            Collider2D playerCol = null;
+            var hero = HeroController.instance;
+            if (hero != null)
+            {
+                var all = hero.GetComponentsInChildren<Collider2D>(true);
+                for (int i = 0; i < all.Length; i++)
+                {
+                    var c = all[i];
+                    if (c != null && c.gameObject.layer == 9 &&
+                        c.gameObject.GetComponent<HeroController>() != null) { playerCol = c; break; }
+                }
+                if (playerCol == null)
+                    for (int i = 0; i < all.Length; i++)
+                        if (all[i] != null && all[i].gameObject.layer == 9) { playerCol = all[i]; break; }
+            }
+
+            string compsStr = "", fired = "";
+            bool proxyForwarded = false;
+            // 只扫命中目标自身组件，不遍历父链（防误触发父容器/同簇其他对象）。
+            var comps = target.GetComponents<MonoBehaviour>();
+            for (int i = 0; i < comps.Length; i++)
+            {
+                var c = comps[i];
+                if (c == null) continue;
+                var t = c.GetType();
+                string tn = t.Name;
+                compsStr += tn + ",";
+
+                if (tn == "GrassCut")
+                {
+                    // 原生 ShouldCut 要求真攻击 collider；BreakSelf()=DoCut(null)，内部已调 CutReact
+                    try
+                    {
+                        var bs = t.GetMethod("BreakSelf", BindingFlags.Public | BindingFlags.Instance);
+                        if (bs != null) { bs.Invoke(c, null); fired += "GrassCut.BreakSelf,"; }
+                    }
+                    catch { }
+                }
+                else if (tn == "MossClump" || tn == "PlayMakerUnity2DProxy")
+                {
+                    if (playerCol == null) continue;
+                    var mi = t.GetMethod("OnTriggerEnter2D",
+                        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
+                        null, new[] { typeof(Collider2D) }, null);
+                    if (mi != null && mi.DeclaringType != typeof(MonoBehaviour))
+                    {
+                        try
+                        {
+                            mi.Invoke(c, new object[] { playerCol });
+                            fired += tn + ".OnTrigger,";
+                            if (tn == "PlayMakerUnity2DProxy") proxyForwarded = true;
+                        }
+                        catch { }
+                    }
+                }
+            }
+
+            // 只对命中对象自身 FSM 发事件，关键词限采集/触碰，去掉 HIT/DAMAGE/BREAK/TRIGGER 等宽泛词。
+            string[] keys = { "COLLECT", "PICKUP", "INTERACT", "CONTACT", "TOUCH",
+                              "SHAKE", "GRAB", "ONTRIGGERENTER" };
+            var allFsmEvents = new List<string>();
+            var fsms = target.GetComponents<PlayMakerFSM>();
+            for (int i = 0; i < fsms.Length; i++)
+            {
+                var eventsProp = fsms[i].Fsm?.GetType().GetProperty("Events");
+                var list = eventsProp != null ? eventsProp.GetValue(fsms[i].Fsm, null) as System.Collections.IEnumerable : null;
+                if (list == null) continue;
+                var exists = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var e in list)
+                {
+                    if (e == null) continue;
+                    string en = null;
+                    try { en = e.GetType().GetProperty("Name")?.GetValue(e, null) as string; } catch { }
+                    if (string.IsNullOrEmpty(en)) en = e.ToString();
+                    if (string.IsNullOrEmpty(en)) continue;
+                    exists.Add(en);
+                    if (!allFsmEvents.Contains(en)) allFsmEvents.Add(en);
+                }
+                foreach (string en in exists)
+                {
+                    if (proxyForwarded && en.Equals("OnTriggerEnter2D", StringComparison.OrdinalIgnoreCase)) continue;
+                    bool match = false;
+                    for (int k = 0; k < keys.Length; k++)
+                        if (en.IndexOf(keys[k], StringComparison.OrdinalIgnoreCase) >= 0) { match = true; break; }
+                    if (!match) continue;
+                    try { fsms[i].SendEvent(en); fired += en + ","; } catch { }
+                }
+            }
+            if (fired.Length == 0 && _foliageEventsDumped.Add(target.name ?? ""))
+                _log?.LogInfo($"[FOLIAGEdiag] no-action {target.name} fsmEvents=[{string.Join("|", allFsmEvents.ToArray())}]");
+            _log?.LogInfo($"[FOLIAGEdiag] touch {target.name} playerCol={(playerCol != null ? playerCol.name + ":L" + playerCol.gameObject.layer : "null")} " +
+                          $"events=[{fired}] comps=[{compsStr}]");
+        }
+        catch (Exception e)
+        {
+            _log?.LogDebug($"SimulateFoliageBerryTouch failed on {target.name}: {e.Message}");
+        }
+    }
+
+    /// <summary>
+    /// 【v156】堵住门的感染藤蔓 BreakableInfectedVine 破坏补调。
+    /// 反编译 Assembly-CSharp.decompiled.cs:173422：该类不实现 IHitResponder，完全靠
+    /// OnTriggerEnter2D 判断 collision.tag == "Nail Attack" / "Hero Spell" 或
+    /// ("HeroBox" && cState.superDashing) 才执行破坏；X 子弹是纯 C# OverlapBox、
+    /// Zero 光剑是 OverlapBoxAll，都没有真实攻击 Collider2D，因此永远不会触发
+    /// OnTriggerEnter2D（大黄蜂原生骨钉才会）。这里按原版 OnTriggerEnter2D 完全等价的
+    /// 效果直接驱动：隐藏全部 blobs + 溅血、激活 effects、随机音高播音效、震动、置 activated。
+    /// </summary>
+    private static void TryBreakInfectedVine(GameObject target)
+    {
+        var vine = FindInfectedVine(target);
+        if (vine == null) return;
+        try
+        {
+            // 与 BreakableInfectedVine.Start() 一致：z 远离游戏平面的背景装饰不响应
+            if (Mathf.Abs(vine.transform.position.z - 0.004f) > 1f) return;
+            if (ReadField(vine, "activated", false)) return;
+            SetField(vine, "activated", true);
+
+            var vt = vine.GetType();
+            var blobs = vt.GetField("blobs")?.GetValue(vine) as GameObject[];
+            var effects = vt.GetField("effects")?.GetValue(vine) as GameObject[];
+            float pitchMin = ReadField(vine, "audioPitchMin", 0.8f);
+            float pitchMax = ReadField(vine, "audioPitchMax", 1.1f);
+            var source = ReadField(vine, "source", (AudioSource)null);
+            var vibration = vt.GetField("vibration",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(vine);
+            var spawnSpatters = vt.GetMethod("SpawnSpatters",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+
+            if (blobs != null)
+            {
+                for (int i = 0; i < blobs.Length; i++)
+                {
+                    var b = blobs[i];
+                    if (b == null) continue;
+                    Vector3 bp = b.transform.position;
+                    b.SetActive(false);
+                    if (spawnSpatters != null)
+                    {
+                        try { spawnSpatters.Invoke(vine, new object[] { bp }); } catch { }
+                    }
+                }
+            }
+            if (effects != null)
+                for (int i = 0; i < effects.Length; i++)
+                    if (effects[i] != null) effects[i].SetActive(true);
+            if (source != null)
+            {
+                source.pitch = UnityEngine.Random.Range(pitchMin, pitchMax);
+                source.Play();
+            }
+            if (vibration != null)
+            {
+                var playMi = vibration.GetType().GetMethod("Play",
+                    BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
+                    null, Type.EmptyTypes, null);
+                try { playMi?.Invoke(vibration, null); } catch { }
+            }
+            _log?.LogInfo($"[VINEdiag] {vine.gameObject.name} broken by {target.name} (activated)");
+        }
+        catch (Exception e)
+        {
+            _log?.LogDebug($"TryBreakInfectedVine failed on {target.name}: {e.Message}");
+        }
     }
 
     /// <summary>

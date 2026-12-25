@@ -236,6 +236,7 @@ public static class ModMenuSettings
         AddInt(s, "离子球伤害", () => TuningConfig.Values.plasmaBallDamage, x => TuningConfig.Values.plasmaBallDamage = x, 0, 999);
         AddInt(s, "飞行盾接触伤害", () => TuningConfig.Values.falconShieldContactDamage, x => TuningConfig.Values.falconShieldContactDamage = x, 0, 999);
         AddInt(s, "X 最大生命", () => TuningConfig.Values.xMaxHp, x => TuningConfig.Values.xMaxHp = x, 1, 20);
+        AddInt(s, "天照霸 出伤频率(Hz)", () => Mathf.RoundToInt(TuningConfig.Values.tenshouhaPillarHitHz), x => TuningConfig.Values.tenshouhaPillarHitHz = x, 1, 20);
         return s;
     }
 
@@ -264,6 +265,9 @@ public static class ModMenuSettings
         AddToggle(s, "飞行盾接触伤害", () => TuningConfig.Values.falconShieldContactDamageEnabled, x => TuningConfig.Values.falconShieldContactDamageEnabled = x);
         AddToggle(s, "天星击", () => TuningConfig.Values.novaStrikeEnabled, x => TuningConfig.Values.novaStrikeEnabled = x);
         AddToggle(s, "升龙斩", () => TuningConfig.Values.uppercutEnabled, x => TuningConfig.Values.uppercutEnabled = x);
+        AddToggle(s, "洛克人自带二段跳/攀墙", () => TuningConfig.Values.mmxNativeMovementEnabled, x => TuningConfig.Values.mmxNativeMovementEnabled = x);
+        AddInt(s, "升龙类型(0绿 1火 2电)", () => TuningConfig.Values.uppercutElementFx,
+            x => { TuningConfig.Values.uppercutElementFx = x; TuningConfig.Values.uppercutElementFxCycle = 0; }, 0, 2);
         AddToggle(s, "Zero 必杀", () => TuningConfig.Values.zeroGigaEnabled, x => TuningConfig.Values.zeroGigaEnabled = x);
         AddToggle(s, "下劈Pogo", () => TuningConfig.Values.downSlashEnabled, x => TuningConfig.Values.downSlashEnabled = x);
         AddToggle(s, "X8血条", () => TuningConfig.Values.x8HudEnabled, x => TuningConfig.Values.x8HudEnabled = x);

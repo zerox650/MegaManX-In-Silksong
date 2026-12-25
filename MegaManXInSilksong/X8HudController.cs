@@ -162,6 +162,7 @@ public sealed class X8HudController : MonoBehaviour
     private void LocateNativeHealth()
     {
         _nativeHealthRoots.Clear();
+        _nativeSavedRootCount = -1;   // 【v161】根节点重建后强制刷新 renderer 缓存
         try
         {
             var fsms = FindObjectsOfType<PlayMakerFSM>(true);
@@ -181,14 +182,14 @@ public sealed class X8HudController : MonoBehaviour
         catch { }
     }
 
-    private void HideNative()
+    // 【v161 性能根治】接管态每帧 HideNative() 对 12 个原生血条根节点做
+    // GetComponentsInChildren<Renderer>(true)，是「换洛克人后整个游戏持续掉帧」的主因。
+    // 改为缓存 renderer 列表：每帧仅遍历缓存压 enabled=false，0.5s 低频增量刷新。
+    private float _nativeSavedNextRefresh;
+    private int _nativeSavedRootCount = -1;
+
+    private void RefreshNativeSaved()
     {
-        // 【v53 根治】最新版 KIS（a5c7aca 之后）已经不再 SetActive(false) 原生 HudCanvas：
-        // 关 Canvas 会冻结 Slide Out / Globalise，FSM 事件全部白做；Counters Parent
-        // 被冻在旧坐标，切回时必然错乱。改为保持 Canvas active，只用 FSM 干净滑出 +
-        // 把 Counters Parent 移到屏幕外宿主，并保留 renderer 压制隐藏面具。
-        if (!_oriHudFsmDetached) DetachOriHudFsm();
-        // 【兜底】renderer 压制继续保留：面具/血条本体仍要藏起来。
         for (int r = 0; r < _nativeHealthRoots.Count; r++)
         {
             var root = _nativeHealthRoots[r];
@@ -198,13 +199,47 @@ public sealed class X8HudController : MonoBehaviour
             {
                 var rend = arr[i];
                 if (rend == null) continue;
-                if (!_nativeSaved.ContainsKey(rend))
-                {
-                    _nativeSaved[rend] = rend.enabled;
-                    if (_nativeSaved[rend]) rend.enabled = false;
-                }
-                else if (rend.enabled) rend.enabled = false;
+                // 【v162 修复】必须记录 renderer 的真实 enabled 原值，绝不能写死 true：
+                // 接管期血条 FSM 会把空血格等层设成 false，写死 true 后交还大黄蜂会把这些
+                // 本该隐藏的血条层全部打开，造成血条发光/叠加错乱。已缓存条目不覆写原值，
+                // 只登记新出现的 renderer（此时它尚未被本帧压制，读到的就是游戏真实状态）。
+                if (!_nativeSaved.ContainsKey(rend)) _nativeSaved[rend] = rend.enabled;
             }
+        }
+        _nativeSavedRootCount = _nativeHealthRoots.Count;
+        _nativeSavedNextRefresh = Time.unscaledTime + 0.5f;
+    }
+
+    private void HideNative()
+    {
+        // 【v53 根治】最新版 KIS（a5c7aca 之后）已经不再 SetActive(false) 原生 HudCanvas：
+        // 关 Canvas 会冻结 Slide Out / Globalise，FSM 事件全部白做；Counters Parent
+        // 被冻在旧坐标，切回时必然错乱。改为保持 Canvas active，只用 FSM 干净滑出 +
+        // 把 Counters Parent 移到屏幕外宿主，并保留 renderer 压制隐藏面具。
+        if (!_oriHudFsmDetached) DetachOriHudFsm();
+        // 首次或根节点数量/有效性变化或每 0.5s 才做组件扫描，平时零扫描。
+        bool needRefresh = _nativeSavedRootCount != _nativeHealthRoots.Count
+                           || Time.unscaledTime >= _nativeSavedNextRefresh;
+        if (!needRefresh)
+        {
+            for (int r = 0; r < _nativeHealthRoots.Count; r++)
+                if (_nativeHealthRoots[r] == null) { needRefresh = true; break; }
+        }
+        if (needRefresh) RefreshNativeSaved();
+        // 【兜底】renderer 压制继续保留：面具/血条本体仍要藏起来（零分配热路径）。
+        foreach (var kv in _nativeSaved)
+        {
+            var rend = kv.Key;
+            if (rend != null && rend.enabled) rend.enabled = false;
+        }
+        // 仅在低频刷新时清理已销毁条目，避免每帧分配 List。
+        if (needRefresh)
+        {
+            System.Collections.Generic.List<Renderer> dead = null;
+            foreach (var kv in _nativeSaved)
+                if (kv.Key == null) (dead ??= new System.Collections.Generic.List<Renderer>()).Add(kv.Key);
+            if (dead != null)
+                for (int i = 0; i < dead.Count; i++) _nativeSaved.Remove(dead[i]);
         }
         _nativeHidden = true;
     }
@@ -215,9 +250,21 @@ public sealed class X8HudController : MonoBehaviour
         // Globalise 干净滑入、Counters Parent 挂回原位并复位相对定位。
         _nativeHudCanvasHidden = false;
         if (_oriHudFsmDetached) AttachOriHudFsm();
+        int savedOn = 0, savedOff = 0;
         foreach (var kv in _nativeSaved)
-            if (kv.Key != null) kv.Key.enabled = kv.Value;
+        {
+            if (kv.Key != null)
+            {
+                kv.Key.enabled = kv.Value;
+                if (kv.Value) savedOn++; else savedOff++;
+            }
+        }
         _nativeSaved.Clear();
+        _nativeSavedRootCount = -1;
+        _nativeSavedNextRefresh = 0f;
+        // 【v171】菜单/非接管期每帧都会走到这里且缓存本就为空，空恢复不再刷屏淹没存档诊断
+        if (savedOn + savedOff > 0)
+            _log?.LogInfo($"[X8HUD] v162 restore saved={savedOn + savedOff} on={savedOn} off={savedOff}");
         _nativeHidden = false;
         // 缓存锚点保留（同一局分辨率不变，下次接管直接用），不清。
     }

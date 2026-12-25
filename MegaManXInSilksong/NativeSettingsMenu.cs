@@ -35,7 +35,7 @@ public static class NativeSettingsMenu
     private static GameObject _rowTemplate;
     private static Transform _canvas;
 
-    private enum Page { Root, Damage, Toggle, Energy, AttackType }
+    private enum Page { Root, Damage, Toggle, Energy, AttackType, Uppercut }
 
     private static readonly Stack<Page> _stack = new Stack<Page>();
     private static readonly Dictionary<Page, MenuScreen> _screens = new Dictionary<Page, MenuScreen>();
@@ -49,8 +49,38 @@ public static class NativeSettingsMenu
     private const float RowHeight = 105f;
     private const float RowTopY = -50f;
 
+    /// <summary>【v170】切页/返回协程进行中：禁止栈清理与返回键重入。</summary>
+    private static int _transitionBusy;
+
     /// <summary>外部（UIGoBack patch）用来判断是否由本类接管返回键。</summary>
     public static bool IsOpen => _stack.Count > 0;
+
+    /// <summary>【v170】切页/返回协程进行中，UIGoBack 暂不重入。</summary>
+    public static bool IsTransitioning => _transitionBusy > 0;
+
+    /// <summary>【v151/v170】设置页栈残留护栏：只判 Unity 对象是否销毁，不判 activeInHierarchy。
+    /// 返回过渡期父页处于 HideMenu 后的 inactive 状态、正等待 ShowMenu 重新显示，
+    /// v169 用 activeInHierarchy 判定把这个父页误当残留销毁 → ShowMenu NRE → 菜单卡死。</summary>
+    public static bool HasActiveSettingsPage()
+    {
+        try
+        {
+            foreach (var kv in _screens)
+                if (kv.Value != null) return true;
+        }
+        catch { }
+        return false;
+    }
+
+    /// <summary>Unity 对象已销毁判定（含 MissingReferenceException 兜底）。</summary>
+    private static bool IsDestroyed(UnityEngine.Object o)
+    {
+        // 【v152】绝不能用 activeInHierarchy 判销毁：Options 主菜单关闭时整个屏幕
+        // inactive，入口按钮 activeInHierarchy=false 会被误判为已销毁，导致每 0.5s
+        // 克隆一个新按钮（v151 堆积了 300+ 个「MegaManX 设置」）。
+        // UnityEngine.Object 重载的 == 对已 Destroy 的对象返回 true，这才是唯一正确判据。
+        return o == null;
+    }
 
     /// <summary>
     /// 调试用：tuning.json 的 settingsMenuForceNative=1 或环境变量
@@ -74,17 +104,128 @@ public static class NativeSettingsMenu
 
     private static float _firstTickRealtime = -1f;
 
+    private static float _lastEntryCheck;
+
     /// <summary>主插件 Update 每帧调用：兼容热重载时 UIManager.Awake 已经发生过的情况。</summary>
     public static void Tick()
     {
-        if (_injected) return;
-        if (_firstTickRealtime < 0f) _firstTickRealtime = Time.realtimeSinceStartup;
-        // 装了 ModMenu 但反射注册失败（版本不匹配等）→ 8 秒后回退到原生入口，
-        // 避免"两个都没有"的情况。正常注册成功时不会走到这里。
-        if (ModMenuInstalled() && !ModMenuSettings.Registered &&
-            Time.realtimeSinceStartup - _firstTickRealtime > 8f)
-            _modMenuInstalledCache = false;
-        TryInject(UIManager.instance);
+        if (!_injected)
+        {
+            if (_firstTickRealtime < 0f) _firstTickRealtime = Time.realtimeSinceStartup;
+            // 装了 ModMenu 但反射注册失败（版本不匹配等）→ 8 秒后回退到原生入口，
+            // 避免"两个都没有"的情况。正常注册成功时不会走到这里。
+            if (ModMenuInstalled() && !ModMenuSettings.Registered &&
+                Time.realtimeSinceStartup - _firstTickRealtime > 8f)
+                _modMenuInstalledCache = false;
+            TryInject(UIManager.instance);
+            return;
+        }
+        // 【v151/v170】设置页栈残留清理：用户从设置页直接退回主菜单/读档/切场景时
+        // TransitionBack 协程可能没跑完，_stack 永久非空 → UIGoBack 被永久劫持，
+        // 连带所有原生菜单返回/取消失效。已无任何未销毁设置页时直接清栈并放行原生返回；
+        // 切页/返回协程进行中绝不清栈，防止误杀等待 ShowMenu 显示的父页。
+        if (_transitionBusy == 0 && _stack.Count > 0 && !HasActiveSettingsPage())
+        {
+            _log?.LogWarning($"[NativeSettings] 设置页栈残留已清理 depth={_stack.Count}");
+            try
+            {
+                foreach (var kv in _screens)
+                    if (kv.Value != null && kv.Value.gameObject != null)
+                        UnityEngine.Object.Destroy(kv.Value.gameObject);
+            }
+            catch { }
+            _screens.Clear();
+            _stack.Clear();
+        }
+        // 【v150/v152】入口自检：其他 mod 或游戏重建 MenuButtonList.entries / Content 时
+        // 可能把「MegaManX 设置」覆盖或移出列表，定期校验并恢复到 Back 之前。
+        if (Time.realtimeSinceStartup - _lastEntryCheck < 1.0f) return;
+        _lastEntryCheck = Time.realtimeSinceStartup;
+        EnsureOptionsEntry(UIManager.instance);
+    }
+
+    private const string EntryButtonName = "MegaManX 设置";
+
+    /// <summary>幂等自检：Content 下只保留一个入口容器，entries 里只保留一条对应项。</summary>
+    private static void EnsureOptionsEntry(UIManager ui)
+    {
+        if (ui == null) return;
+        var optionsScreen = ui.optionsMenuScreen;
+        // 菜单没打开时不自检：整个屏幕 inactive 属于正常状态，不是入口被销毁
+        if (optionsScreen == null || !optionsScreen.gameObject.activeInHierarchy) return;
+        var content = optionsScreen.transform.Find("Content");
+        var list = optionsScreen.GetComponent<MenuButtonList>();
+        if (content == null || list == null) return;
+        _optionsList = list;
+        try
+        {
+            // _optionsEntryButton 指向入口【容器】（Content 的直接子节点），不是内部的 GameOptionsButton
+            var keep = !IsDestroyed(_optionsEntryButton) && _optionsEntryButton.transform.parent == content
+                ? _optionsEntryButton : null;
+            var dup = new List<GameObject>();
+            for (int i = 0; i < content.childCount; i++)
+            {
+                var c = content.GetChild(i);
+                if (c.name != EntryButtonName) continue;
+                if (keep == null) keep = c.gameObject;
+                else if (c.gameObject != keep) dup.Add(c.gameObject);
+            }
+            bool changed = false;
+            foreach (var d in dup)
+            {
+                // Destroy 延迟到帧末，立刻脱离 Content 才能在本帧正确重排位置
+                d.transform.SetParent(null, false);
+                UnityEngine.Object.Destroy(d);
+                changed = true;
+            }
+            if (keep == null)
+            {
+                _log?.LogWarning("[NativeSettings] 设置入口已被销毁，重建");
+                _entryInstalled = false;
+                _optionsEntryButton = null;
+                BuildTemplates(optionsScreen);
+                InstallOptionsEntry(optionsScreen);
+                return;
+            }
+            _optionsEntryButton = keep;
+            var mb = keep.transform.Find("GameOptionsButton")?.GetComponent<MenuButton>();
+            if (mb == null) { _log?.LogWarning("[NativeSettings] 入口容器缺少 GameOptionsButton"); return; }
+
+            var entries = new List<MenuButtonList.Entry>();
+            if (list.entries != null) entries.AddRange(list.entries);
+            int before = entries.Count;
+            entries.RemoveAll(e =>
+            {
+                if (e.selectable == null) return true;
+                if (e.selectable.gameObject == null) return true;
+                var p = e.selectable.transform.parent;
+                return p != null && p.name == EntryButtonName;
+            });
+            int idx = Mathf.Min(5, entries.Count);
+            entries.Insert(idx, new MenuButtonList.Entry { selectable = mb });
+            bool inList = list.entries != null && list.entries.Any(e =>
+                e.selectable != null && e.selectable.gameObject == mb);
+            if (changed || !inList || before != entries.Count)
+            {
+                list.entries = entries.ToArray();
+                list.SetupActive();
+                var entryRect = keep.transform as RectTransform;
+                if (entryRect != null)
+                {
+                    float y = -50f;
+                    foreach (Transform c in content)
+                    {
+                        if (c == entryRect) continue;
+                        var cr = c as RectTransform;
+                        if (cr != null && cr.anchoredPosition.y < 0f)
+                            y = Mathf.Min(y, cr.anchoredPosition.y - 105f);
+                    }
+                    entryRect.anchoredPosition = new Vector2(entryRect.anchoredPosition.x, y);
+                }
+                _log?.LogInfo($"[NativeSettings] 入口自检去重 removedContainers={dup.Count} idx={idx} entries={entries.Count}");
+            }
+        }
+        catch (Exception e) { _log?.LogWarning($"[NativeSettings] EnsureOptionsEntry: {e.Message}"); }
     }
 
     /// <summary>ModMenu 是否存在：以插件目录文件为准，避免加载顺序导致误判。</summary>
@@ -235,16 +376,36 @@ public static class NativeSettingsMenu
         if (_entryInstalled) return;
         var content = optionsScreen.transform.Find("Content");
         if (content == null) throw new Exception("Options 缺少 Content");
-        var mb = CreateButton(content, "MegaManX 设置", () => Open(Page.Root), null);
+        // 【v152】重建前先清理 Content 下所有旧的同名入口容器（防 v151 堆积残留）
+        int cleaned = 0;
+        for (int i = content.childCount - 1; i >= 0; i--)
+        {
+            var c = content.GetChild(i);
+            if (c.name == EntryButtonName)
+            {
+                c.SetParent(null, false);
+                UnityEngine.Object.Destroy(c.gameObject);
+                cleaned++;
+            }
+        }
+        var mb = CreateButton(content, EntryButtonName, () => Open(Page.Root), null);
 
         _entryInstalled = true;
-        _optionsEntryButton = mb.gameObject;
+        // 注意：_optionsEntryButton 统一存【容器】（Content 的直接子节点），不是内部 GameOptionsButton
+        _optionsEntryButton = mb.transform.parent.gameObject;
 
         _optionsList = optionsScreen.GetComponent<MenuButtonList>();
         if (_optionsList != null)
         {
             var entries = new List<MenuButtonList.Entry>();
             if (_optionsList.entries != null) entries.AddRange(_optionsList.entries);
+            // 【v151/v152】清掉已销毁的条目和旧的 MegaManX 入口容器项
+            entries.RemoveAll(e =>
+            {
+                if (e.selectable == null) return true;
+                var p = e.selectable.transform != null ? e.selectable.transform.parent : null;
+                return p != null && p.name == EntryButtonName;
+            });
             // 与 ModMenu 一致：插在 Back 之前的第 5 项
             int idx = Mathf.Min(5, entries.Count);
             entries.Insert(idx, new MenuButtonList.Entry { selectable = mb });
@@ -265,12 +426,7 @@ public static class NativeSettingsMenu
                 }
                 entryRect.anchoredPosition = new Vector2(entryRect.anchoredPosition.x, y);
             }
-            _log?.LogInfo($"[NativeSettings] 入口已插入 idx={idx} entries={entries.Count} parent={mb.transform.parent.name} anchored={entryRect?.anchoredPosition}");
-            foreach (Transform c in content)
-            {
-                var cr = c as RectTransform;
-                _log?.LogInfo($"[NativeSettings] content child={c.name} active={c.gameObject.activeSelf} anchored={cr?.anchoredPosition} size={cr?.sizeDelta}");
-            }
+            _log?.LogInfo($"[NativeSettings] 入口已插入 idx={idx} entries={entries.Count} cleanedOld={cleaned} parent={mb.transform.parent.name} anchored={entryRect?.anchoredPosition}");
         }
     }
 
@@ -465,6 +621,41 @@ public static class NativeSettingsMenu
         selectables.Add(choice);
     }
 
+    /// <summary>中文选项列表行：optionList 直接显示可读名称，回调收到选中索引（0..N-1）。</summary>
+    private static void AddChoiceRow(Transform content, string label, Func<int> get, Action<int> set,
+        string[] options, List<Selectable> selectables)
+    {
+        var go = UnityEngine.Object.Instantiate(_rowTemplate);
+        go.name = label;
+        go.transform.SetParent(content, false);
+        go.SetActive(true);
+
+        var choice = go.transform.Find("ValueChoice")?.GetComponent<MenuOptionHorizontal>();
+        if (choice == null) return;
+        var setting = choice.GetComponent<MenuSetting>();
+        if (setting != null) { setting.enabled = false; UnityEngine.Object.Destroy(setting); }
+
+        int idx = Mathf.Clamp(get(), 0, options.Length - 1);
+        choice.optionList = options;
+        choice.selectedOptionIndex = idx;
+        choice.localizeText = false;
+        choice.menuSetting = null;
+        choice.applyButton = null;
+        choice.refreshListOnChange = null;
+        choice.applySettingOn = MenuOptionHorizontal.ApplyOnType.Scroll;
+
+        CleanRow(choice.transform, "左右键切换");
+        var labelText = choice.transform.Find("Menu Option Label")?.GetComponent<Text>();
+        if (labelText != null) labelText.text = label;
+        if (choice.optionText != null) choice.optionText.text = options[idx];
+        var align = choice.optionText != null ? choice.optionText.GetComponent<FixVerticalAlign>() : null;
+        if (align != null) align.AlignText();
+
+        var watcher = go.AddComponent<SettingRowWatcher>();
+        watcher.Init(choice, v => { set(v); TuningConfig.SaveSettings(); });
+        selectables.Add(choice);
+    }
+
     private static void AddToggleRow(Transform content, string label, Func<int> get, Action<int> set,
         List<Selectable> selectables)
     {
@@ -525,6 +716,7 @@ public static class NativeSettingsMenu
                 AddButtonRow(rootContent, "伤害设置", () => Open(Page.Damage), root);
                 AddButtonRow(rootContent, "功能开关", () => Open(Page.Toggle), root);
                 AddButtonRow(rootContent, "能量设置", () => Open(Page.Energy), root);
+                AddButtonRow(rootContent, "升龙设置", () => Open(Page.Uppercut), root);
                 AddButtonRow(rootContent, "法术免疫怪处理", () => Open(Page.AttackType), root);
                 RefreshEntries(rootScreen, root);
                 return rootScreen;
@@ -555,6 +747,7 @@ public static class NativeSettingsMenu
                 AddIntRow(dc, "幻梦零 蓄力剑气伤害", () => TuningConfig.Values.genmuChargedWaveDamage, x => TuningConfig.Values.genmuChargedWaveDamage = x, 0, 999, dmg);
                 AddIntRow(dc, "幻梦零 必杀剑气伤害", () => TuningConfig.Values.genmuGigaWaveDamage, x => TuningConfig.Values.genmuGigaWaveDamage = x, 0, 999, dmg);
                 AddIntRow(dc, "天照霸 每柱伤害", () => TuningConfig.Values.tenshouhaPillarDamage, x => TuningConfig.Values.tenshouhaPillarDamage = x, 0, 999, dmg);
+                AddIntRow(dc, "天照霸 出伤频率(Hz)", () => Mathf.RoundToInt(TuningConfig.Values.tenshouhaPillarHitHz), x => TuningConfig.Values.tenshouhaPillarHitHz = x, 1, 20, dmg);
                 AddIntRow(dc, "升龙 火灼烧每跳", () => TuningConfig.Values.uppercutFireDotTickDamage, x => TuningConfig.Values.uppercutFireDotTickDamage = x, 0, 999, dmg);
                 AddIntRow(dc, "升龙 电击每跳", () => TuningConfig.Values.uppercutElectricDotTickDamage, x => TuningConfig.Values.uppercutElectricDotTickDamage = x, 0, 999, dmg);
                 AddIntRow(dc, "受击伤害缩放(%)", () => Mathf.RoundToInt(TuningConfig.Values.xHurtDamageScale * 100f), x => TuningConfig.Values.xHurtDamageScale = x / 100f, 0, 500, dmg);
@@ -590,6 +783,7 @@ public static class NativeSettingsMenu
                 AddToggleRow(tc, "飞行盾接触伤害", () => TuningConfig.Values.falconShieldContactDamageEnabled, x => TuningConfig.Values.falconShieldContactDamageEnabled = x, tg);
                 AddToggleRow(tc, "天星击", () => TuningConfig.Values.novaStrikeEnabled, x => TuningConfig.Values.novaStrikeEnabled = x, tg);
                 AddToggleRow(tc, "升龙斩", () => TuningConfig.Values.uppercutEnabled, x => TuningConfig.Values.uppercutEnabled = x, tg);
+                AddToggleRow(tc, "洛克人自带二段跳/攀墙", () => TuningConfig.Values.mmxNativeMovementEnabled, x => TuningConfig.Values.mmxNativeMovementEnabled = x, tg);
                 AddToggleRow(tc, "Zero 必杀", () => TuningConfig.Values.zeroGigaEnabled, x => TuningConfig.Values.zeroGigaEnabled = x, tg);
                 AddToggleRow(tc, "下劈Pogo", () => TuningConfig.Values.downSlashEnabled, x => TuningConfig.Values.downSlashEnabled = x, tg);
                 AddToggleRow(tc, "X8血条", () => TuningConfig.Values.x8HudEnabled, x => TuningConfig.Values.x8HudEnabled = x, tg);
@@ -627,6 +821,27 @@ public static class NativeSettingsMenu
                 AddLabelRow(ec, "秘籍: 按 ↑↑↓↓←→←→ 开/关无限能量");
                 RefreshEntries(enScreen, en);
                 return enScreen;
+
+            case Page.Uppercut:
+                title = "升龙设置";
+                var uc = new List<Selectable>();
+                var ucScreen = BuildScreen(page, title, uc);
+                var ucc = ucScreen.transform.Find("Content/Viewport/ScrollContent");
+                AddToggleRow(ucc, "升龙斩", () => TuningConfig.Values.uppercutEnabled,
+                    x => TuningConfig.Values.uppercutEnabled = x, uc);
+                // 【v153】单独选择当前升龙类型：0=绿剑光(原版) / 1=火焰 / 2=电柱。
+                // 选定后强制关掉测试用轮换开关，保证每次升龙固定使用所选类型。
+                AddChoiceRow(ucc, "当前升龙类型",
+                    () => TuningConfig.Values.uppercutElementFx,
+                    x =>
+                    {
+                        TuningConfig.Values.uppercutElementFx = x;
+                        TuningConfig.Values.uppercutElementFxCycle = 0;
+                    },
+                    new[] { "绿剑光(原版)", "火焰升龙", "电柱升龙" }, uc);
+                AddLabelRow(ucc, "选择后固定生效，无需重开游戏");
+                RefreshEntries(ucScreen, uc);
+                return ucScreen;
 
             default:
                 title = "法术免疫怪处理";
@@ -713,44 +928,144 @@ public static class NativeSettingsMenu
             if (_baseScreen == null) _baseScreen = ui.optionsMenuScreen;
             _baseState = ui.menuState;
         }
-        MenuScreen from = _stack.Count > 0 ? _screens[_stack.Peek()] : _baseScreen;
+        MenuScreen from = _stack.Count > 0 && _screens.TryGetValue(_stack.Peek(), out var curScreen)
+            ? curScreen : _baseScreen;
         var screen = BuildPage(page);
         _screens[page] = screen;
         _stack.Push(page);
-        ui.StartCoroutine(Transition(ui, from, screen, fromBase));
+        _transitionBusy++;
+        try { ui.StartCoroutine(Transition(ui, from, screen, fromBase)); }
+        catch { _transitionBusy = Mathf.Max(0, _transitionBusy - 1); ReleaseFadeLock(ui); }
     }
 
     public static void Back()
     {
-        if (_stack.Count == 0) return;
+        // 【v170】返回协程进行中禁止重入；避免连续按返回把父页提前弹空。
+        if (_stack.Count == 0 || _transitionBusy > 0) return;
         var ui = UIManager.instance;
         if (ui == null) return;
         var cur = _stack.Pop();
-        MenuScreen from = _screens[cur];
+        if (!_screens.TryGetValue(cur, out var from) || from == null)
+        {
+            _log?.LogWarning($"[NativeSettings] back missing screen page={cur}");
+            return;
+        }
         _screens.Remove(cur);
-        MenuScreen to = _stack.Count > 0 ? _screens[_stack.Peek()] : _baseScreen;
+        MenuScreen to = _stack.Count > 0 && _screens.TryGetValue(_stack.Peek(), out var parent)
+            ? parent : _baseScreen;
         bool toBase = _stack.Count == 0;
-        ui.StartCoroutine(TransitionBack(ui, from, to, toBase));
+        _log?.LogInfo($"[NativeSettings] back from={from.name} to={(to != null ? to.name : "null")} " +
+                      $"toBase={toBase} depth={_stack.Count}");
+        _transitionBusy++;
+        try { ui.StartCoroutine(TransitionBack(ui, from, to, toBase)); }
+        catch { _transitionBusy = Mathf.Max(0, _transitionBusy - 1); ReleaseFadeLock(ui); }
+    }
+
+    /// <summary>【v170】异常兜底：释放原生 ShowMenu/HideMenu 留下的 isFadingMenu 与 UI 输入锁。</summary>
+    private static void ReleaseFadeLock(UIManager ui)
+    {
+        try { if (ui != null) ui.isFadingMenu = false; } catch { }
+        try
+        {
+            var f = typeof(UIManager).GetField("ih",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            var ih = ui != null && f != null ? f.GetValue(ui) : null;
+            var mi = ih != null ? ih.GetType().GetMethod("StartUIInput",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance) : null;
+            mi?.Invoke(ih, null);
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// 【v169】确保设置页真正可见可交互：ShowMenu 的 FadeInCanvasGroup 依赖
+    /// menu.ScreenCanvasGroup 引用，若引用丢失/淡入被打断，页面停在 alpha=0
+    /// 就表现为「点进去是空的」。此处做幂等兜底。
+    /// </summary>
+    private static void EnsureVisible(MenuScreen screen)
+    {
+        if (screen == null) return;
+        if (!screen.gameObject.activeInHierarchy) screen.gameObject.SetActive(true);
+        var cg = screen.GetComponent<CanvasGroup>();
+        if (cg != null)
+        {
+            cg.alpha = 1f;
+            cg.interactable = true;
+            cg.blocksRaycasts = true;
+        }
+        var list = screen.GetComponent<MenuButtonList>();
+        if (list != null) list.SetupActive();
     }
 
     private static IEnumerator Transition(UIManager ui, MenuScreen from, MenuScreen to, bool fromBase)
     {
-        ui.isFadingMenu = true;
-        if (fromBase)
-            yield return ui.HideCurrentMenu();
-        else if (from != null && from.gameObject.activeInHierarchy)
-            yield return ui.HideMenu(from);
-        ui.isFadingMenu = false;
-        yield return ui.ShowMenu(to);
+        try
+        {
+            ui.isFadingMenu = true;
+            // 【v169】不再调用 HideCurrentMenu()：它按 ui.menuState 做 switch 派发，
+            // 钟道站等状态（SAVE_PROFILES 等）没有对应 case → menu 为 null →
+            // HideMenu(null) 抛 NRE 中断协程，ShowMenu(to) 永远不执行，
+            // 新页面停在 BuildScreen 设的 alpha=0 → 整页「点进去是空的」。
+            // 直接隐藏已知来源屏幕，与 HideCurrentMenu 对 OPTIONS_MENU 的行为等价。
+            MenuScreen hide = from != null && from.gameObject.activeInHierarchy
+                ? from : FindActiveMenuScreen(ui);
+            if (hide == null && fromBase && ui.optionsMenuScreen != null &&
+                ui.optionsMenuScreen.gameObject.activeInHierarchy)
+                hide = ui.optionsMenuScreen;
+            if (hide != null) yield return ui.HideMenu(hide, true);
+            string fromName = from != null ? from.name : "null";
+            string toName = to != null ? to.name : "null";
+            _log?.LogInfo($"[NativeSettings] transition open from={fromName} to={toName} menuState={ui.menuState}");
+            yield return ui.ShowMenu(to);
+            EnsureVisible(to);
+            var cgDone = to != null ? to.GetComponent<CanvasGroup>() : null;
+            var listDone = to != null ? to.GetComponent<MenuButtonList>() : null;
+            float alphaDone = cgDone != null ? cgDone.alpha : -1f;
+            int rowsDone = listDone != null && listDone.entries != null ? listDone.entries.Length : -1;
+            bool activeDone = to != null && to.gameObject.activeInHierarchy;
+            _log?.LogInfo($"[NativeSettings] OPEN done page={toName} active={activeDone} alpha={alphaDone} rows={rowsDone}");
+        }
+        finally
+        {
+            ReleaseFadeLock(ui);
+            _transitionBusy = Mathf.Max(0, _transitionBusy - 1);
+        }
     }
 
     private static IEnumerator TransitionBack(UIManager ui, MenuScreen from, MenuScreen to, bool toBase)
     {
-        if (from != null && from.gameObject.activeInHierarchy)
-            yield return ui.HideMenu(from);
-        if (from != null) UnityEngine.Object.Destroy(from.gameObject);
-        yield return ui.ShowMenu(to);
-        if (toBase) ui.menuState = _baseState;
+        try
+        {
+            ui.isFadingMenu = true;
+            if (from != null && from.gameObject.activeInHierarchy)
+                yield return ui.HideMenu(from);
+            if (from != null) UnityEngine.Object.Destroy(from.gameObject);
+            if (to != null)
+            {
+                // 【v170】父页在打开子页时被 HideMenu 禁用，并非销毁；ShowMenu 会重新淡入。
+                // 绝不能在返回过渡期让 Tick 误判栈残留而 Destroy(to)。
+                yield return ui.ShowMenu(to);
+                EnsureVisible(to);
+            }
+            else
+            {
+                _log?.LogWarning("[NativeSettings] back target null, fallback UIGoBack");
+                _stack.Clear();
+                ui.UIGoBack();
+            }
+            if (toBase) ui.menuState = _baseState;
+            var cgBack = to != null ? to.GetComponent<CanvasGroup>() : null;
+            var listBack = to != null ? to.GetComponent<MenuButtonList>() : null;
+            _log?.LogInfo($"[NativeSettings] BACK done page={(to != null ? to.name : "null")} " +
+                          $"active={(to != null && to.gameObject.activeInHierarchy)} " +
+                          $"alpha={(cgBack != null ? cgBack.alpha : -1f)} " +
+                          $"rows={(listBack != null && listBack.entries != null ? listBack.entries.Length : -1)}");
+        }
+        finally
+        {
+            ReleaseFadeLock(ui);
+            _transitionBusy = Mathf.Max(0, _transitionBusy - 1);
+        }
     }
 }
 
@@ -944,7 +1259,8 @@ internal static class NativeSettingsBackPatch
 {
     private static bool Prefix(ref bool __result)
     {
-        if (!NativeSettingsMenu.IsOpen) return true;
+        if (!NativeSettingsMenu.IsOpen || !NativeSettingsMenu.HasActiveSettingsPage()) return true;
+        if (NativeSettingsMenu.IsTransitioning) { __result = true; return false; }
         NativeSettingsMenu.Back();
         __result = true;
         return false;

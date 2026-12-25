@@ -56,6 +56,8 @@ public sealed class BusterProjectiles : MonoBehaviour
         // 【2026-12-21】标记幻梦零小剑气：空圆斩连击会堆积大量 Pierce 弹导致掉帧，
         // 每次新一批生成前用 ClearGenmuWaves() 只清这一类，不影响大剑气/其它弹。
         public bool IsGenmuWave;
+        // 【v160】幻梦零上加特效攻击的独立大剑气（用于命中日志与调试器判定框绘制）。
+        public bool IsGenmuBigWave;
         // 【2026-12-21】参考落凤破：这段时间内照常飞行但不显示、不做命中判定。
         public float HideUntilAge;
     }
@@ -69,7 +71,11 @@ public sealed class BusterProjectiles : MonoBehaviour
     private readonly List<Proj> _live = new List<Proj>();
     // 命中回调里不能改 _live（foreach 中），残留球先入队，Tick 末尾统一加入。
     private readonly List<Proj> _pendingBalls = new List<Proj>();
-    private readonly Collider2D[] _overlaps = new Collider2D[16];
+    // 【v160】16→128：大剑气判定盒贯穿全屏高，密集场景一次 OverlapBox 常返回 15+ 个
+    // collider（日志铁证 overlaps=15），数组只有 16 时敌人/小怪排在后面直接被截断漏判。
+    private readonly Collider2D[] _overlaps = new Collider2D[128];
+    // 【v159】terrain kill 诊断：每种碰撞体名只打一次父链组件，定位漏网交互物
+    private static readonly HashSet<string> _terrainDiagSeen = new HashSet<string>();
     private float _tickAccumulator;
     // 【修正】用 Code Red 原版子弹素材，不再用 x_charge_fx 绿光球冒充子弹。
     // 三级子弹来自 proj_x_buster_level_{1,2,3}.tscn 的真实 region 定义。
@@ -628,6 +634,10 @@ public sealed class BusterProjectiles : MonoBehaviour
         go.transform.localScale = new Vector3(s, s, 1f);
 
         float rad = directionDeg * Mathf.Deg2Rad;
+        // 【v160】按当前相机视野动态撑开判定盒：竖向穿屏 + 横向包住大月牙全宽
+        float camH = GetCameraWorldHeight();
+        float aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 16f / 9f;
+        float camW = camH * aspect;
         var p = new Proj
         {
             Pos = from,
@@ -641,17 +651,29 @@ public sealed class BusterProjectiles : MonoBehaviour
             FrameFps = 12f,
             Ticks = 0,
             Pierce = true,
-            // 【2026-12-21 用户反馈"判定范围还是小了"】大剑气从屏幕中央发射、一道覆盖全屏，
-            // 判定盒必须同样覆盖全屏上下。宽/高走可调配置（默认 3.0 x 14.0 世界单位），
-            // 不再乘 scale（scale 只管视觉大小），保证判定稳定覆盖整个屏幕高度。
+            // 【v153 竖向穿屏 / v160 横向覆盖全月牙】
+            // 高度取 max(配置下限, 当前相机视野高度 + 6)，宽取 max(配置下限, 相机视野宽度 * 0.45)，
+            // 保证任何分辨率都上下贯穿全屏、横向完整包住大月牙视觉与边缘小怪；都不乘 scale。
             HitSize = new Vector2(
-                Mathf.Max(0.5f, TuningConfig.Values.genmuGigaWaveHitWidth),
-                Mathf.Max(2f, TuningConfig.Values.genmuGigaWaveHitHeight)),
+                Mathf.Max(Mathf.Max(0.5f, TuningConfig.Values.genmuGigaWaveHitWidth), camW * 0.45f),
+                Mathf.Max(Mathf.Max(2f, TuningConfig.Values.genmuGigaWaveHitHeight), camH + 6f)),
             // 大月牙素材本身竖直（0°=向右、180°=向左），按飞行方向旋转即可。
             RotationDeg = directionDeg,
+            IsGenmuBigWave = true,
         };
         _live.Add(p);
-        _log?.LogDebug($"[GENMU] big wave spawned dir={directionDeg:0} dmg={damage} scale={scale:0.0} from={from}");
+        _log?.LogInfo($"[GENMU] big wave spawned dir={directionDeg:0} dmg={damage} scale={scale:0.0} from={from} cam=({camW:0.0},{camH:0.0}) hitSize={p.HitSize}");
+    }
+
+    /// <summary>取当前相机纵向世界高度（正交直接 orthographicSize*2，透视按距离估算）。</summary>
+    private static float GetCameraWorldHeight()
+    {
+        Camera cam = Camera.main != null ? Camera.main : Camera.current;
+        if (cam == null) cam = UnityEngine.Object.FindFirstObjectByType<Camera>();
+        if (cam == null) return 14f;
+        if (cam.orthographic) return Mathf.Max(4f, cam.orthographicSize * 2f);
+        float dist = cam.transform.position.z + 10f;
+        return Mathf.Max(4f, 2f * Mathf.Abs(dist) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
     }
 
     /// <summary>
@@ -794,6 +816,31 @@ public sealed class BusterProjectiles : MonoBehaviour
                     if (!IsSolidTerrain(tc)) continue;
                     p.Dead = true; p.DeathCause = "terrain:" + tc.name;
                     _log?.LogDebug($"[BULLETdiag] terrain kill col={tc.name} at pos={p.Pos} ticks={p.Ticks}");
+                    // 【v159】若某类采集物仍被当墙吞弹，打印其父链组件+FSM 事件，一轮钉死
+                    if (_terrainDiagSeen.Add(tc.name ?? ""))
+                    {
+                        string tcomp = "";
+                        var tcps = tc.GetComponentsInParent<MonoBehaviour>(true);
+                        for (int k = 0; k < tcps.Length; k++)
+                            if (tcps[k] != null) tcomp += tcps[k].GetType().Name + ",";
+                        string tev = "";
+                        var tfsms = tc.GetComponentsInParent<PlayMakerFSM>(true);
+                        for (int k = 0; k < tfsms.Length; k++)
+                        {
+                            var evProp = tfsms[k].Fsm?.GetType().GetProperty("Events");
+                            var evList = evProp != null ? evProp.GetValue(tfsms[k].Fsm, null) as System.Collections.IEnumerable : null;
+                            if (evList == null) continue;
+                            foreach (var e in evList)
+                            {
+                                if (e == null) continue;
+                                string en = null;
+                                try { en = e.GetType().GetProperty("Name")?.GetValue(e, null) as string; } catch { }
+                                if (string.IsNullOrEmpty(en)) en = e.ToString();
+                                if (!string.IsNullOrEmpty(en)) tev += en + ",";
+                            }
+                        }
+                        _log?.LogInfo($"[TERRAINdiag] solid={tc.name} layer={tc.gameObject.layer} comps=[{tcomp}] fsmEvents=[{tev}]");
+                    }
                     break;
                 }
                 if (p.Dead) continue;
@@ -832,6 +879,9 @@ public sealed class BusterProjectiles : MonoBehaviour
                 {
                     var col = _overlaps[i];
                     if (col == null) continue;
+                    // 【v165】已割掉的草残留碰撞盒（只剩 GrassBehaviour、GrassCut 已 Destroy）
+                    // 不再作为可命中目标：旧版会在这里命中它并消耗子弹，表现为"子弹打到空气中消失"。
+                    if (DamageService.IsCutGrassRemainder(col.gameObject)) continue;
                     // 幻梦零剑气：同一碰撞体已被本道剑气命中过就 O(1) 跳过，
                     // 不再做父链组件扫描 / FSM 反射 / 重复 DamageService.Hit。
                     int colId = genmu ? col.GetInstanceID() : 0;
@@ -845,6 +895,12 @@ public sealed class BusterProjectiles : MonoBehaviour
                         cn.Contains("Terrain Box") || cn.Contains("Physics Pusher") ||
                         cn.Contains("Pickup") || cn.Contains("Detector") ||
                         cn.Contains("Check") ||
+                        // 【v177】场景外观区域吞弹根治：实测日志铁证 100 次
+                        // `[BULLETdiag] hit col=Scene Appearance Region target=City Travel Tube`，
+                        // 72 发 X 普通炮弹 ticks=1 即 `cause=target:City Travel Tube`。
+                        // 它是气动管道的场景表现体积（父链 PlayMakerNPC/PlayMakerFSM），
+                        // 不是实体/可破坏器物，却横跨大半屏 → 排除，避免炮口瞬消。
+                        cn.IndexOf("Appearance Region", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                         // 【v105】水花飞溅粒子(Spatter White R(Clone))是特效，不是可命中目标，
                         // 直接跳过（它同时在地形链被排除）。水面 Splash Surface 走下方 softWater
                         // 穿透路径：保留水花交互但子弹继续飞，与 v104 瀑布一致。
@@ -965,6 +1021,10 @@ public sealed class BusterProjectiles : MonoBehaviour
                                 }
                             }
                         }
+                        // 【v159】植被/梅果采集物：无 IHitResponder/受击 FSM 时以 collider 本体作
+                        // 命中目标，DamageService.Hit 内 SimulateFoliageBerryTouch 补调原生交互。
+                        if (hitTarget == null && DamageService.IsFoliageOrBerry(col.gameObject))
+                            hitTarget = col.gameObject;
                         if (hitTarget == null) continue;
                     }
                     int id = hitTarget.GetInstanceID();
@@ -988,8 +1048,17 @@ public sealed class BusterProjectiles : MonoBehaviour
                     // 只按名字识别 Waterfall，且必须已经过上面的器物/FSM 命中判定，
                     // 真墙、敌人、公告栏、布条都不受影响。
                     bool softWater = IsSoftWaterVolume(hitTarget, col);
+                    // 【v166】软植被（草/树莓/苔藓丛等）与软水体同样处理：照常走 DamageService.Hit
+                    // 触发割草/采集交互，但子弹不被消耗、继续向前飞。带 Breakable/IHitResponder/
+                    // TinkEffect 的硬物（苔藓球/钟乳石）不算软植被，仍照常消耗子弹。
+                    bool softPass = softWater || (!p.IsBall && DamageService.IsSoftVegetation(col.gameObject));
                     if (genmu) p.Immune.Add(colId);
-                    else _log?.LogDebug($"[BULLETdiag] hit col={col.name} target={hitTarget.name} enemy={enemyOk} active={hitTarget.activeInHierarchy} softWater={softWater}");
+                    else
+                    {
+                        _log?.LogDebug($"[BULLETdiag] hit col={col.name} target={hitTarget.name} enemy={enemyOk} active={hitTarget.activeInHierarchy} softWater={softWater} softPass={softPass}");
+                        if (p.IsGenmuBigWave)
+                            _log?.LogInfo($"[GENMUbig] hit col={col.name} target={hitTarget.name} enemy={enemyOk} at={sample} dmg={p.Damage}");
+                    }
                     // 统一伤害落地（v58：特殊弹命中不回能）
                     // 【v100】子弹扫掠采样点就是真实命中点，传给 DamageService 让 tink 火花落在牌子表面。
                     DamageService.Hit(hitTarget, p.Damage, p.Direction, melee: false, stun: 0.4f,
@@ -1005,19 +1074,19 @@ public sealed class BusterProjectiles : MonoBehaviour
                     else
                     {
                         p.Immune.Add(id);
-                        if (!softWater && p.SpawnBallOnHit)
+                        if (!softPass && p.SpawnBallOnHit)
                         {
                             float ahead = 20f / BakedSpriteSheet.PixelsPerUnit * charScale;
                             float ballDir = p.Vel.x >= 0f ? 1f : -1f;
                             SpawnBall(sample + new Vector2(ballDir * ahead, 0f), ballDir);
                         }
-                        if (!softWater && !p.Pierce)
+                        if (!softPass && !p.Pierce)
                         {
                             p.Dead = true; p.DeathCause = "target:" + hitTarget.name;
                         }
-                        else if (softWater && (p.Ticks % 20 == 0))
+                        else if (softPass && (p.Ticks % 20 == 0))
                         {
-                            _log?.LogDebug($"[BULLETdiag] soft water pass-through target={hitTarget.name} at={sample} ticks={p.Ticks} (interaction kept, projectile alive)");
+                            _log?.LogDebug($"[BULLETdiag] soft pass-through target={hitTarget.name} at={sample} ticks={p.Ticks} (interaction kept, projectile alive)");
                         }
                     }
                     hitSomething = true;
@@ -1040,6 +1109,29 @@ public sealed class BusterProjectiles : MonoBehaviour
             _log?.LogDebug($"Buster removed: ticks={_live[i].Ticks} cause={_live[i].DeathCause}");
             if (_live[i].Renderer != null) Destroy(_live[i].Renderer.gameObject);
             _live.RemoveAt(i);
+        }
+    }
+
+    /// <summary>
+    /// 【v160】供 HitboxDebugMod 反射读取的大剑气虚拟判定盒快照：
+    /// Vector4(cx, cy, w, h) = 扫掠包络的中心与宽高（按 8 开启判定框后以亮紫色绘制）。
+    /// </summary>
+    public IReadOnlyList<Vector4> DebugBigWaveBoxes
+    {
+        get
+        {
+            var list = new List<Vector4>();
+            for (int i = 0; i < _live.Count; i++)
+            {
+                var p = _live[i];
+                if (p.Dead || !p.IsGenmuBigWave) continue;
+                var size = p.HitSize * TuningConfig.Values.projectileHitboxScale;
+                float travel = Vector2.Distance(p.PrevPos, p.Pos);
+                list.Add(new Vector4((p.PrevPos.x + p.Pos.x) * 0.5f,
+                                     (p.PrevPos.y + p.Pos.y) * 0.5f,
+                                     size.x + travel, size.y + travel));
+            }
+            return list;
         }
     }
 
@@ -1144,9 +1236,18 @@ public sealed class BusterProjectiles : MonoBehaviour
                 catch { }
                 if (string.IsNullOrEmpty(name)) name = e.ToString();
                 if (string.IsNullOrEmpty(name)) continue;
+                // 【v159】采集物/植被 FSM 常用 COLLECT/CUT/INTERACT/CONTACT 等事件，
+                // 旧版只认 TAKE DAMAGE/HIT/DAMAGE → moss_berry_fruit 被当墙吞弹。
                 if (name.IndexOf("TAKE DAMAGE", System.StringComparison.OrdinalIgnoreCase) >= 0
                     || string.Equals(name, "HIT", System.StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(name, "DAMAGE", System.StringComparison.OrdinalIgnoreCase))
+                    || string.Equals(name, "DAMAGE", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "COLLECT", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "COLLECTED", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "PICKUP", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "INTERACT", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "CONTACT", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "CUT", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "BREAK", System.StringComparison.OrdinalIgnoreCase))
                     return true;
             }
         }
@@ -1167,6 +1268,10 @@ public sealed class BusterProjectiles : MonoBehaviour
     internal static bool IsSolidTerrain(Collider2D col)
     {
         if (col == null) return false;
+        // 【v159】梅果(moss_berry_fruit)/草丛等场景采集物非 trigger、无 responder/受击 FSM，
+        // 旧版在这里被判成实心墙 → 日志铁证 `[BULLETdiag] terrain kill col=moss_berry_fruit`，
+        // 子弹从未进入命中链。先排除植被/果实，再走下面的真墙判定。
+        if (DamageService.IsFoliageOrBerry(col.gameObject)) return false;
         if (col.isTrigger) return false;              // 触发器/感知盒不是墙
         string cn = col.name != null ? col.name : "";
         // 行为盒（大范围感知/出场/检测）排除——名字黑名单与命中循环一致
@@ -1191,7 +1296,15 @@ public sealed class BusterProjectiles : MonoBehaviour
             // 它们非 trigger、无 IHitResponder/受击 FSM 命中本体的组件链上，旧 IsSolidTerrain
             // 才会误判为墙。加入地形黑名单后子弹继续飞，命中链仍可正常与器物交互。
             || cn.IndexOf("Attack Force", System.StringComparison.OrdinalIgnoreCase) >= 0
-            || cn.IndexOf("Hang Point", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            || cn.IndexOf("Hang Point", System.StringComparison.OrdinalIgnoreCase) >= 0
+            // 【v165】空气中吞弹两类误判（v164 实测日志铁证）：
+            //   Particle Stopper：粒子阻挡/场景过渡盒（comps=TransitionPoint,GateSnap），非实体墙；
+            //   Corpse XXX(Clone)：敌人尸体（comps=ActiveCorpse,CorpseLandTint），无受击/无伤害，不该挡弹。
+            || cn.IndexOf("Particle Stopper", System.StringComparison.OrdinalIgnoreCase) >= 0
+            || cn.IndexOf("Corpse", System.StringComparison.OrdinalIgnoreCase) >= 0
+            // 【v177】场景外观区域（Scene Appearance Region）不是实体墙，地形链同样放行，
+            // 与上方命中循环黑名单成对，避免子弹在管道区一进区域就消失。
+            || cn.IndexOf("Appearance Region", System.StringComparison.OrdinalIgnoreCase) >= 0)
             return false;
         var comps = col.GetComponentsInParent<MonoBehaviour>(true);
         for (int i = 0; i < comps.Length; i++)
@@ -1204,7 +1317,15 @@ public sealed class BusterProjectiles : MonoBehaviour
             if (tn == "DamageHero" || tn == "SilkSnare" || tn == "AutoGenerateHangingRope" ||
                 tn.IndexOf("Cocoon", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                 // 【v100】任何 Activator 类机关（FSM 激活器/平台激活器）都不是实心地形。
-                tn.IndexOf("Activator", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                tn.IndexOf("Activator", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                // 【v165】场景过渡点/门吸附点、尸体组件都不是实体墙（见上方名字黑名单同批修复）。
+                tn == "TransitionPoint" || tn == "GateSnap" || tn == "ActiveCorpse" ||
+                // 【v178】动态碎块/弹跳物不是实心墙：21:12 实测日志铁证 119 次
+                // `[TERRAINdiag] solid=Top_chunk2 layer=18 comps=[ObjectBounce,DebrisPiece,FinishingRigidBody,]`，
+                // X 普通炮弹 ticks=4 即 `terrain:Top_chunk2` 消失；反编译确认 DebrisPiece
+                // 是打碎后 Launch 飞出的碎块、ObjectBounce 管弹跳回收、FinishingRigidBody 管收尾。
+                // 这类动态碎块会横在角色前方大片区域吞弹，排除后子弹照常飞行。
+                tn == "DebrisPiece" || tn == "ObjectBounce" || tn == "FinishingRigidBody")
                 return false;
         }
         // 带受击 FSM 的是器物，不是墙

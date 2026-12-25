@@ -477,12 +477,13 @@ public sealed class ZeroGigaController : MonoBehaviour
         var hv = HeroVisualController.Instance;
         float visScale = hv != null ? hv.VisualScale : 1f;
 
-        // 【2026-12-21 用户定案】剑气不再以人物位置为基准：发射起点固定在【屏幕中央】，
-        // 朝人物面向方向往前发射。这样无论地面/空中、人物在画面哪个位置，剑气都从屏幕中央出。
-        Vector2 origin = center;
+        // 【v148 用户定案】X 以人物位置为准，Y 固定在【屏幕中间】（相机 Y）：
+        // 12-21 曾把 X/Y 全钉在相机位置（人物在画面边缘时剑气凭空从屏幕中间冒出），
+        // v147 又全改回人物中心；这次只取相机 Y，X 仍跟人物手部，兼顾两者。
         Camera cam = Camera.main != null ? Camera.main : Camera.current;
         if (cam == null) cam = UnityEngine.Object.FindFirstObjectByType<Camera>();
-        if (cam != null) origin = new Vector2(cam.transform.position.x, cam.transform.position.y);
+        float originY = cam != null ? cam.transform.position.y : center.y;
+        Vector2 origin = new Vector2(center.x, originY);
 
         float offX = 26f / BakedSpriteSheet.PixelsPerUnit * visScale;
         float offY = cfg.genmuGigaWaveYOffsetPx / BakedSpriteSheet.PixelsPerUnit * visScale;

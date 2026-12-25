@@ -214,6 +214,8 @@ namespace MegaManXInSilksong
         public int xHurtCameraShake = 1;
         [Tooltip("【v19】Zero 升龙斩释放瞬间镜头震动（非命中/砸地）。复用受击同款 SmallShake。1=开启(默认) 0=关闭")]
         public int zeroUppercutLandingShake = 1;
+        [Tooltip("【v154】洛克人接管态自带二段跳/蹬墙跳/攀墙，无视丝之歌技能解锁：1=开启(默认) 0=关闭(回原版技能门控)")]
+        public int mmxNativeMovementEnabled = 1;
         [Tooltip("Zero 升龙斩属性特效层：0=原版光剑升龙(默认) 1=火焰 2=电柱。人物帧不变，仅替换叠加的特效层")]
         public int uppercutElementFx = 0;
         [Tooltip("升龙属性轮换开关（测试用）：0=固定用 uppercutElementFx(默认)；1=每次升龙按 火→电→绿剑光 轮换")]
@@ -333,14 +335,14 @@ namespace MegaManXInSilksong
         public int falconGigaSpearStorm = 1;
         [Tooltip("【v32】针雨每波间隔秒。原0.12→降到0.16，降低密度（旧JSON已写死，需同步迁移）")]
         public float falconGigaSpearInterval = 0.16f;
-        [Tooltip("【v32】针雨每波列数。原上下各6=12发/波→改每波4发(列交替上下)，显著降低密度")]
-        public int falconGigaSpearPerWave = 4;
+        [Tooltip("【v175 用户定案】针雨每波列数。v32 为4发/波(间距偏大)→提高到6发/波，炮弹更密；列交替上下不变")]
+        public int falconGigaSpearPerWave = 6;
         [Tooltip("【v32】针雨针弹速度(px/s)。原320→180，放慢")]
         public float falconGigaSpearSpeed = 180f;
         [Tooltip("针雨单发伤害倍率（保留兼容：当 falconGigaSpearDamage<=0 时用 XBusterDamage×该倍率）")]
         public float falconGigaSpearDamageMul = 1.5f;
-        [Tooltip("【v32 用户定案】针雨单发固定伤害=10点。>0 时优先用它，不再随骨钉伤害浮动")]
-        public int falconGigaSpearDamage = 10;
+        [Tooltip("【v175 用户定案】针雨单发固定伤害=20点（v32 为10）。>0 时优先用它，不再随骨钉伤害浮动")]
+        public int falconGigaSpearDamage = 20;
         [Tooltip("针雨单发存活秒数（默认2.2s，足够穿过全屏）")]
         public float falconGigaSpearLife = 2.2f;
         [Tooltip("【v32】针雨生成X分布。0=按分道均匀(默认,列交替上下)；1=旧版随机抖满屏")]
@@ -351,8 +353,8 @@ namespace MegaManXInSilksong
         public float falconGigaSpearSpreadPx = 260f;
         [Tooltip("针雨是否按主相机视口全屏生成（1=开启默认；0=按 spreadPx 围绕人物）")]
         public int falconGigaSpearFullScreen = 1;
-        [Tooltip("【v18 视觉重做】针雨横向分道数。默认8：按波次扫过全屏，不再是纯随机糊屏")]
-        public int falconGigaSpearLanes = 8;
+        [Tooltip("【v175 用户定案】针雨横向分道数。v32 为8(列间距=全屏宽/4，偏疏)→改12(列间距=全屏宽/6，炮弹更密)")]
+        public int falconGigaSpearLanes = 12;
         [Tooltip("【v18】每道随机抖动(px)。默认24，保留一点不规则感")]
         public float falconGigaSpearJitterPx = 24f;
         [Tooltip("【v18】单发视觉/判定缩放随机幅度。默认0.18=±18%")]
@@ -450,6 +452,8 @@ namespace MegaManXInSilksong
         public float zeroAirSaberOffsetXPx = 14f;
         [Tooltip("【v100】白色 tink 火花精确落在命中点：1=用调用方传入的真实命中点并绕开 TinkEffect 的 collider bounds 边缘计算（默认）；0=回退旧行为")]
         public int tinkFxExactHitPoint = 1;
+        [Tooltip("【v146】X/Zero 命中带 RecoilHero 的器物时是否触发器物对人物的击退：0=关闭（默认，避免光剑砍物后退/X 远程连射持续后退）；1=恢复原版 recoil")]
+        public int propHitRecoilEnabled = 0;
         [Tooltip("【v100】对方向性无敌/法术可破敌人：1=mod 攻击设置 HitInstance.IgnoreBlock 绕过宿主方向性格挡（默认）；0=不绕过，保留原版格挡语义")]
         public int ignoreHostDirectionalBlock = 1;
         [Tooltip("【v104】X 子弹打瀑布水体：1=照常触发水花交互但子弹继续飞（默认，对齐洛克人原版）；0=命中水体后子弹消失（旧行为）")]
@@ -719,10 +723,10 @@ namespace MegaManXInSilksong
         public int genmuGigaWaveDamage = 100;
         [Tooltip("上加特效攻击大剑气发射点相对【屏幕中央】的Y像素偏移（剑气固定从屏幕中央发射，默认0）")]
         public float genmuGigaWaveYOffsetPx = 0f;
-        [Tooltip("上加特效攻击大剑气判定盒宽度（世界单位，默认3.0；调大=横向命中更宽）")]
-        public float genmuGigaWaveHitWidth = 3.0f;
-        [Tooltip("上加特效攻击大剑气判定盒高度（世界单位，默认14.0；覆盖全屏上下）")]
-        public float genmuGigaWaveHitHeight = 14.0f;
+        [Tooltip("上加特效攻击大剑气判定盒宽度下限（世界单位，默认9.0；实际取 max(本值, 相机视野宽度*0.45) 保证横向覆盖大月牙全宽）")]
+        public float genmuGigaWaveHitWidth = 9.0f;
+        [Tooltip("上加特效攻击大剑气判定盒高度下限（世界单位，默认24.0；实际取 max(本值, 相机视野高度+6) 保证竖向穿屏）")]
+        public float genmuGigaWaveHitHeight = 24.0f;
         [Tooltip("上加特效攻击释放期间锁输入/悬停的物理帧数（默认36≈0.72s覆盖21帧pose，期间不被其他输入打断）")]
         public int genmuGigaControlLockFrames = 36;
         [Tooltip("幻梦零气焰动画帧速（默认20fps=每帧0.05秒）")]
@@ -757,8 +761,8 @@ namespace MegaManXInSilksong
         public float tenshouhaPillarAlpha = 1f;
         [Tooltip("普通 Zero 天照霸环绕光柱每次命中伤害（默认10）")]
         public int tenshouhaPillarDamage = 10;
-        [Tooltip("普通 Zero 天照霸环绕光柱出伤频率（次/秒，默认3=每柱每1/3秒结算一次；各柱独立，不做跨柱伤害计数限制）")]
-        public float tenshouhaPillarHitHz = 3f;
+        [Tooltip("普通 Zero 天照霸环绕光柱出伤频率（次/秒，v153 默认6=每柱每1/6秒结算一次；各柱独立，不做跨柱伤害计数限制）")]
+        public float tenshouhaPillarHitHz = 6f;
 
         // ===== 飞针挂圈复用 Zipline Attach 动作（2026-12-21）=====
         [Tooltip("飞针挂圈期间是否套用 Zipline Attach 挂索帧：1=开启 0=关闭")]
@@ -1219,6 +1223,8 @@ namespace MegaManXInSilksong
                     loaded.zeroAirSaberOffsetXPx = 14f;
                 if (rawJson.IndexOf("tinkFxExactHitPoint", System.StringComparison.Ordinal) < 0)
                     loaded.tinkFxExactHitPoint = 1;
+                if (rawJson.IndexOf("propHitRecoilEnabled", System.StringComparison.Ordinal) < 0)
+                    loaded.propHitRecoilEnabled = 0;
                 if (rawJson.IndexOf("ignoreHostDirectionalBlock", System.StringComparison.Ordinal) < 0)
                     loaded.ignoreHostDirectionalBlock = 1;
                 // 【v50】旧 JSON 没有 hostBodyHeightOverride 键时 JsonUtility 填 0，
@@ -1375,9 +1381,11 @@ namespace MegaManXInSilksong
                 if (rawJson.IndexOf("falconGigaSpearInterval", System.StringComparison.Ordinal) < 0
                     || Mathf.Abs(loaded.falconGigaSpearInterval - 0.12f) < 0.001f)
                     loaded.falconGigaSpearInterval = 0.16f;
+                // 【v177】移除 v32 遗留的「PerWave==6 强制回退 4」：它使 v175 加发永久失效，
+                // 与 Lanes=12 组合后每波只铺半屏 → 实测画面大片空荡。现仅缺键/非法值时兜底 6。
                 if (rawJson.IndexOf("falconGigaSpearPerWave", System.StringComparison.Ordinal) < 0
-                    || loaded.falconGigaSpearPerWave == 6)
-                    loaded.falconGigaSpearPerWave = 4;
+                    || loaded.falconGigaSpearPerWave <= 0)
+                    loaded.falconGigaSpearPerWave = 6;
                 if (rawJson.IndexOf("falconGigaSpearSpeed", System.StringComparison.Ordinal) < 0
                     || Mathf.Abs(loaded.falconGigaSpearSpeed - 320f) < 0.5f)
                     loaded.falconGigaSpearSpeed = 180f;
@@ -1507,6 +1515,11 @@ namespace MegaManXInSilksong
                     loaded.xHurtCameraShake = 1;
                 if (rawJson.IndexOf("zeroUppercutLandingShake", System.StringComparison.Ordinal) < 0)
                     loaded.zeroUppercutLandingShake = 1;
+                // 【v154】洛克人自带二段跳/攀墙：旧 JSON 缺键默认开启。
+                if (rawJson.IndexOf("mmxNativeMovementEnabled", System.StringComparison.Ordinal) < 0)
+                    loaded.mmxNativeMovementEnabled = 1;
+                if (loaded.mmxNativeMovementEnabled < 0 || loaded.mmxNativeMovementEnabled > 1)
+                    loaded.mmxNativeMovementEnabled = 1;
                 // 升龙特效层：默认回原版光剑升龙(0)。显式写 0=光剑 / 1=火焰 / 2=电柱，夹紧非法值。
                 if (rawJson.IndexOf("uppercutElementFx", System.StringComparison.Ordinal) < 0)
                     loaded.uppercutElementFx = 0;
@@ -1821,8 +1834,8 @@ namespace MegaManXInSilksong
                 if (loaded.genmuGigaWaveLife <= 0f) loaded.genmuGigaWaveLife = 2.6f;
                 if (loaded.genmuGigaWaveDamage <= 0) loaded.genmuGigaWaveDamage = 100;
                 // 剑气固定从屏幕中央发射，Y偏移默认0（缺键 JsonUtility 已填0，符合默认）。
-                if (loaded.genmuGigaWaveHitWidth <= 0f) loaded.genmuGigaWaveHitWidth = 3.0f;
-                if (loaded.genmuGigaWaveHitHeight <= 0f) loaded.genmuGigaWaveHitHeight = 14.0f;
+                if (loaded.genmuGigaWaveHitWidth <= 0f) loaded.genmuGigaWaveHitWidth = 9.0f;
+                if (loaded.genmuGigaWaveHitHeight <= 0f) loaded.genmuGigaWaveHitHeight = 24.0f;
                 if (loaded.genmuGigaControlLockFrames <= 0) loaded.genmuGigaControlLockFrames = 36;
                 if (loaded.genmuAuraFps <= 0f) loaded.genmuAuraFps = 20f;
                 if (rawJson.IndexOf("genmuAuraYOffsetPx", System.StringComparison.Ordinal) < 0)
@@ -1850,11 +1863,11 @@ namespace MegaManXInSilksong
                 // alpha 用户要求不降（1.0）；缺键仍是 0 → JsonUtility 填 0，这里补 1.0。
                 if (rawJson.IndexOf("tenshouhaPillarAlpha", System.StringComparison.Ordinal) < 0)
                     loaded.tenshouhaPillarAlpha = 1f;
-                // 天照霸光柱伤害/出伤频率：旧 tuning.json 缺键时补默认 10 / 3Hz。
+                // 天照霸光柱伤害/出伤频率：旧 tuning.json 缺键时补默认 10 / 6Hz（v153 提高频率）。
                 if (rawJson.IndexOf("tenshouhaPillarDamage", System.StringComparison.Ordinal) < 0)
                     loaded.tenshouhaPillarDamage = 10;
                 if (rawJson.IndexOf("tenshouhaPillarHitHz", System.StringComparison.Ordinal) < 0)
-                    loaded.tenshouhaPillarHitHz = 3f;
+                    loaded.tenshouhaPillarHitHz = 6f;
                 // 飞针挂圈 Zipline：缺键补默认（enabled=1, fps=12）。
                 if (rawJson.IndexOf("harpoonZiplineEnabled", System.StringComparison.Ordinal) < 0)
                     loaded.harpoonZiplineEnabled = 1;

@@ -611,6 +611,11 @@ internal static class Patch_FalconFlightDoDoubleJump
 /// <summary>天星冲 / 猎鹰飞行 是否处于暗影冲刺式无敌（供两个 Prefix 共用）。</summary>
 internal static class NovaInvulnShared
 {
+    // 【v147】Boss 抓取投技的伤害源对象名也是 'Damager'（与蒸汽喷口重名），
+    // 单靠名字白名单会把投技误判成蒸汽触发黑屏传送。Boss FSM 发起抓取前必查询
+    // HeroController.CanTakeDamage，记录该时间戳，在抓取窗口内把 'Damager' 降级为 ENEMY。
+    internal static float LastBossGrabQueryAt = -100f;
+
     internal static bool Active
     {
         get
@@ -703,6 +708,9 @@ internal static class NovaInvulnShared
 
     internal static void TickPostHazardRecover()
     {
+        // 【v151】钟道站/快速传送面板与骑行过场期间，宿主依赖 no_input/输入阻塞器，
+        // 本兜底复位必须让路，否则会把旅行过场状态清掉（表现为选站点无反应）。
+        if (BellwayTravelDiag.IsActive) return;
         if (NextPostHazardRecoverAt < 0f || Time.unscaledTime < NextPostHazardRecoverAt) return;
         NextPostHazardRecoverAt = -1f;
         var hero = HeroController.instance;
@@ -728,6 +736,8 @@ internal static class NovaInvulnShared
     internal static void ForceRecoverNoInput(HeroController hero, bool resetAirMoves = false)
     {
         if (hero == null || hero.cState == null || hero.cState.dead) return;
+        // 【v151】钟道站/快速传送面板与骑行过场期间不抢改宿主状态机
+        if (BellwayTravelDiag.IsActive) return;
         // 【2026-12-22 换场景硬护栏】EnterHero/Entering/Exiting 过场期间宿主自己会
         // SetState(no_input)→FinishedEnteringScene()→AcceptInput() 权威复位。
         // 任何 Caller 在此强改 isHeroInPosition/transitioning/acceptingInput/gravity
@@ -1139,21 +1149,42 @@ internal static class NovaInvulnShared
             }
             string nm = go != null ? (go.name ?? "") : "<NULL>";
             string ownerNm = ownerGo != null ? (ownerGo.name ?? "") : "<NULL>";
-            // 【v52】敌人识别优先：怪物近战/投技走同一个 DamageHeroDirectly action，
-            // 但它们属于 HazardType.ENEMY(1)，绝不能按蒸汽(hz=10)走黑屏传送。
-            // 小骑士 mod 最新版 PatchDamageHeroDirectly.cs 默认就是 ENEMY，只有
-            // spikeHazard/sinkHazard 才升级为 hazard；我们保留"未识别出敌人=环境"
-            // 的 v43 口径，只为已经确认是敌人的来源开一个普通伤害出口。
-            bool enemy = IsEnemyDamageSource(go) || IsEnemyDamageSource(ownerGo);
+            // 【v143 定案】反转默认口径：白名单识别蒸汽，其余一律 ENEMY(1)。
+            // v43「未识别=蒸汽」的黑名单口径已连续两次翻车：
+            //   · v142 Trobbio Tornado(Clone)（Boss 召唤物，无 HealthManager/owner=<NULL>）
+            //   · v143 Bellway_Centipede_Arena 的 Slash Collider（蜈蚣 Boss 挥砍，同样无标签）
+            // 二者都落到默认 hz=10(STEAM) → 黑屏传送到记录点。Boss 招式名无穷无尽，
+            // 黑名单补不完。历史日志铁证蒸汽伤害源对象名就是 'Damager'（vent=False kw=False），
+            // 因此改为只把明确的蒸汽特征升级为 hz=10，其余默认普通伤害，绝不误传送。
+            bool enemy = IsEnemyDamageSource(go) || IsEnemyDamageSource(ownerGo)
+                      || IsBossSummonDamageSource(go) || IsBossSummonDamageSource(ownerGo);
             bool vent = false;
             try { vent = (go != null && go.GetComponent("VentRegion") != null); } catch { }
             string low = nm.ToLowerInvariant();
             bool kw = low.Contains("steam") || low.Contains("vent")
                    || low.Contains("geyser") || low.Contains("hazard");
-            MegaManXPlugin.Log?.LogInfo($"[MMX][DMGsrc] damager='{nm}' owner='{ownerNm}' enemy={enemy} vent={vent} kw={kw}");
-            if (enemy) return 1;        // HazardType.ENEMY —— 普通受击，不黑屏
-            if (vent || kw) return 10;  // HazardType.STEAM
-            return -1;
+            // 【v147】Boss 抓取投技的 damager 也叫 'Damager'，与蒸汽喷口重名。
+            // Boss 发起抓取前必查询 CanTakeDamage（LastBossGrabQueryAt），1.5s 窗口内
+            // 的同名 'Damager' 一律按 ENEMY 处理，只扣血不黑屏传送；窗口外仍按蒸汽默认传送。
+            bool grabWindow = Time.unscaledTime - NovaInvulnShared.LastBossGrabQueryAt < 1.5f;
+            bool steam = vent || kw || (low == "damager" && !grabWindow);
+            string chain = "", comps = "";
+            try
+            {
+                if (go != null)
+                {
+                    var tr = go.transform;
+                    for (int ci = 0; tr != null && ci < 5; ci++, tr = tr.parent)
+                        chain += (ci > 0 ? "/" : "") + tr.gameObject.name;
+                    var cs = go.GetComponents<Component>();
+                    for (int ci = 0; ci < cs.Length; ci++)
+                        if (cs[ci] != null) comps += (comps.Length > 0 ? "," : "") + cs[ci].GetType().Name;
+                }
+            }
+            catch { }
+            MegaManXPlugin.Log?.LogInfo($"[MMX][DMGsrc] damager='{nm}' owner='{ownerNm}' enemy={enemy} vent={vent} kw={kw} grabWin={grabWindow} steam={steam} chain='{chain}' comps=[{comps}]");
+            if (steam) return 10;  // HazardType.STEAM —— 默认传送链
+            return 1;              // HazardType.ENEMY —— 普通受击，只扣血不传送
         }
         catch (System.Exception e)
         {
@@ -1179,6 +1210,22 @@ internal static class NovaInvulnShared
         }
     }
 
+    /// <summary>【v142】Boss 投技/召唤物伤害源识别：这类对象自身没有 HealthManager 或
+    /// Enemy 标签，也不是玩家挂点的子物体，只能靠名称特征识别。
+    /// 日志铁证：Trobbio Tornado(Clone) owner=<NULL> enemy=False → 被 v43 默认 hz=10
+    /// 误判为蒸汽，触发 [HAZARDexit] 黑屏传送到记录点。只认明确的 Boss/投技关键词，
+    /// 不碰蒸汽伤害源名 "Damager"，保持「蒸汽默认传送」口径不变。</summary>
+    private static bool IsBossSummonDamageSource(UnityEngine.GameObject go)
+    {
+        if (go == null) return false;
+        string low = (go.name ?? "").ToLowerInvariant();
+        if (low.Length == 0) return false;
+        string[] keys = { "trobbio", "tornado", "summon", "minion", "boss", "throw", "grab" };
+        for (int i = 0; i < keys.Length; i++)
+            if (low.Contains(keys[i])) return true;
+        return false;
+    }
+
     /// <summary>【v52】伤害源（或其父链/FSM owner）是否属于敌人：有 HealthManager 或 Enemy 标签。</summary>
     private static bool IsEnemyDamageSource(UnityEngine.GameObject go)
     {
@@ -1189,7 +1236,8 @@ internal static class NovaInvulnShared
             for (int i = 0; t != null && i < 6; i++, t = t.parent)
             {
                 var g = t.gameObject;
-                if (g.CompareTag("Enemy")) return true;
+                // 本作未定义 "Enemy" tag，CompareTag 会刷 "Tag: Enemy is not defined."
+                if (g.tag == "Enemy") return true;
                 if (g.GetComponent("HealthManager") != null) return true;
             }
         }
@@ -1376,6 +1424,26 @@ internal static class NovaInvulnShared
             hero = HeroController.instance;
             if (hero == null) yield break;
 
+            // 【v144】补齐原版 HeroController.TakeDamage(5849-5881) + HazardRespawn(8111-8124)
+            // 的场景恢复链：Boss 特殊场地（如 Shellwood_11b_Memory）掉刺后，原版会先按入口门
+            // 更新 playerData.hazardRespawnLocation，再发 HAZARD RESPAWN PRE RESTORE / PRE 并调
+            // HazardRespawnRestore.OnPrePosition，场地里"升起的地面平台"正是靠这条链复位/升起。
+            // 过去只发 HAZARD FADE + SetPosition，平台不升起 → TryFindGroundPoint 只能落在
+            // 刺下方的旧记录点 (18.42, 86.10) → 掉刺→传送→再掉刺循环。
+            gm = GetGameManager();
+            // 【v149】对齐原版 HeroController.TakeDamage(5849-5881)：只有在"刚重生 0.5s 内
+            // 再次即死"时才把 hazardRespawnLocation 刷新成入口门；Boss 场地的临时升起平台
+            // 由 HazardRespawnTrigger 提前写入 playerData.hazardRespawnLocation，
+            // v144 无条件刷入口门会把落点从临时平台改回场景初始入口（用户实测）。
+            LogHazardRespawnMarkers("before");
+            if (ShouldRefreshEntryHazardRespawnMarker(hero))
+                RefreshEntryHazardRespawnMarker(gm);
+            LogHazardRespawnMarkers("after");
+            SendEventRegister("HAZARD RESPAWN PRE RESTORE");
+            CallHazardRespawnRestorePrePosition();
+            SendEventRegister("HAZARD RESPAWN PRE");
+            yield return new WaitForSecondsRealtime(0.30f);   // 黑屏期间给平台升起/复位留足时间
+
             // 2) 传送到记录点（TryFindGroundPoint + hazardRespawnLocation），不重载场景
             //    找不到记录点时留在原地并照常复位+淡入，绝不 yield break 把复位跳过。
             Vector2 pos;
@@ -1395,6 +1463,9 @@ internal static class NovaInvulnShared
             hero.transform.position = new Vector3(pos.x, pos.y, hero.transform.position.z);
             var rb = hero.GetComponent<Rigidbody2D>();
             if (rb != null) { rb.isKinematic = false; rb.linearVelocity = Vector2.zero; }
+            // 【v148】照原版 GameManager.HazardRespawn() 复位相机：Boss 场地传送点可能
+            // 远离当前 CameraLockArea，若相机继续锁在旧锁区/不跟随，人物在画面外 → 黑屏。
+            RestoreCameraAfterHazardRespawn(gm, pos);
             // 【2026-12-22】调用宿主权威复位 HazardRespawnReset()（HeroBoxNormal /
             // cState.hazardDeath / onGround / ResetAttacks / ResetInput / layer=9），
             // 再用 ForceRecoverNoInput 清掉它顺带设的 hazardRespawning / no_input 等闸门。
@@ -1412,6 +1483,9 @@ internal static class NovaInvulnShared
             // 接管期给 3.8s 无敌（> 3.6s 触发限频），站蒸汽里不再反复黑屏闪烁。
             StartNativeInvulnerable(hero, 3.8f);
             ClearStuckHazardRespawn(hero);
+            // 落地即刻恢复 HeroBox/layer=9，让场地里的 HazardRespawnTrigger 能正常更新重生点
+            RestoreHostHazardFields(hero);
+            SendEventRegister("HAZARD RESPAWNED");   // VentRegion 等环境组件恢复 active
             MegaManXPlugin.Log?.LogInfo($"[MMX][HAZARDexit] teleported to respawn {pos} (found={foundRespawn}) + full reset + native invuln");
 
             yield return new WaitForEndOfFrame();
@@ -1423,9 +1497,16 @@ internal static class NovaInvulnShared
             //    导致 fader 反复重启淡入 → 用户实测"画面会闪很多次"。
             yield return new WaitForSecondsRealtime(0.3f);   // 【v36】unscaled：不受受击顿帧拖长
             gm = GetGameManager();
-            CallGameManagerFadeSceneIn(gm);
+            FadeInAfterHazardRespawn(gm);
             fadeInDone = true;
-            MegaManXPlugin.Log?.LogInfo("[MMX][HAZARDexit] FadeSceneIn (single fade-in)");
+            // 【v148】黑屏兜底：再等 0.9s 若 fader 仍全黑（Scene FSM 又发了黑场事件），
+            // 用原生 ScreenFaderUtils.SetColour(Color.clear) 直接清黑，绝不留在黑屏。
+            yield return new WaitForSecondsRealtime(0.9f);
+            if (IsScreenBlack() && !FalconFlightController.InLevelTransition())
+            {
+                ForceClearScreenFader();
+                MegaManXPlugin.Log?.LogWarning("[MMX][HAZARDexit] still black after fade-in -> forced clear");
+            }
         }
         finally
         {
@@ -1446,13 +1527,83 @@ internal static class NovaInvulnShared
         try
         {
             object gm = GetGameManager();
-            CallGameManagerFadeSceneIn(gm);
+            FadeInAfterHazardRespawn(gm);
             MegaManXPlugin.Log?.LogWarning("[MMX][DECOUPLE] EmergencyFadeIn (exception path)");
         }
         catch (System.Exception e)
         {
             MegaManXPlugin.Log?.LogWarning($"[MMX][DECOUPLE] EmergencyFadeIn failed: {e.Message}");
         }
+    }
+
+    /// <summary>【v148】即死黑屏后的权威淡入：原生 HazardRespawn() 末尾发的是
+    /// screenFader_fsm "HAZARD RESPAWN"（不是场景切换的 "SCENE FADE IN"）。
+    /// 两个事件都发，覆盖 fader 处于任一状态的情况。</summary>
+    private static void FadeInAfterHazardRespawn(object gm)
+    {
+        object fsm = gm != null ? GetScreenFader(gm) : null;
+        SendFsmEvent(fsm, "HAZARD RESPAWN");
+        CallGameManagerFadeSceneIn(gm);
+        MegaManXPlugin.Log?.LogInfo("[MMX][HAZARDexit] FadeSceneIn (HAZARD RESPAWN + SCENE FADE IN)");
+    }
+
+    /// <summary>【v148】原生 GameManager.HazardRespawn() 的相机复位：
+    /// cameraCtrl.ResetStartTimer() + camTarget.mode=FOLLOW_HERO + SnapTo(落点)。
+    /// 否则 Boss 场地的重生点在旧 CameraLockArea 之外时，镜头停在旧锁区（黑场/看不到人）。</summary>
+    private static void RestoreCameraAfterHazardRespawn(object gm, Vector2 pos)
+    {
+        const BindingFlags BF = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        try
+        {
+            if (gm == null) return;
+            var cam = gm.GetType().GetProperty("cameraCtrl", BF)?.GetValue(gm, null);
+            if (cam == null) return;
+            var ct = cam.GetType();
+            var target = ct.GetField("camTarget", BF)?.GetValue(cam);
+            if (target != null)
+            {
+                var freeP = target.GetType().GetProperty("IsFreeModeManual", BF);
+                bool free = freeP != null && freeP.GetValue(target, null) is bool b && b;
+                if (!free)
+                {
+                    var modeF = target.GetType().GetField("mode", BF);
+                    if (modeF != null && modeF.FieldType.IsEnum)
+                    {
+                        foreach (var n in System.Enum.GetNames(modeF.FieldType))
+                            if (n == "FOLLOW_HERO") { modeF.SetValue(target, System.Enum.Parse(modeF.FieldType, n)); break; }
+                    }
+                }
+            }
+            ct.GetMethod("ResetStartTimer", BF, null, System.Type.EmptyTypes, null)?.Invoke(cam, null);
+            ct.GetMethod("SnapTo", BF, null, new[] { typeof(float), typeof(float) }, null)
+              ?.Invoke(cam, new object[] { pos.x, pos.y });
+            MegaManXPlugin.Log?.LogInfo($"[MMX][HAZARDexit] camera reset+snap to {pos}");
+        }
+        catch (System.Exception e) { MegaManXPlugin.Log?.LogWarning($"[MMX][HAZARDexit] RestoreCameraAfterHazardRespawn: {e.Message}"); }
+    }
+
+    private static bool IsScreenBlack()
+    {
+        const BindingFlags BF = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        try
+        {
+            var t = typeof(HeroController).Assembly.GetType("ScreenFaderUtils");
+            var p = t?.GetProperty("IsInBlack", BF);
+            return p != null && p.GetValue(null, null) is bool b && b;
+        }
+        catch { return false; }
+    }
+
+    private static void ForceClearScreenFader()
+    {
+        const BindingFlags BF = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        try
+        {
+            var t = typeof(HeroController).Assembly.GetType("ScreenFaderUtils");
+            var m = t?.GetMethod("SetColour", BF, null, new[] { typeof(UnityEngine.Color) }, null);
+            m?.Invoke(null, new object[] { UnityEngine.Color.clear });
+        }
+        catch (System.Exception e) { MegaManXPlugin.Log?.LogWarning($"[MMX][HAZARDexit] ForceClearScreenFader: {e.Message}"); }
     }
 
     private static object GetGameManager()
@@ -1545,6 +1696,173 @@ internal static class NovaInvulnShared
         {
             MegaManXPlugin.Log?.LogWarning($"[MMX][DECOUPLE] FadeSceneIn failed: {e.Message}");
         }
+    }
+
+    /// <summary>【v149】原版 HeroController.TakeDamage 5849 的入口门刷新条件：
+    /// Time.timeAsDouble - lastHazardRespawnTime <= 0.5。普通掉刺/蒸汽时该值远大于 0.5，
+    /// 因此保留 HazardRespawnTrigger 布置的场地重生点（Boss 场地临时平台），不覆盖为入口门。</summary>
+    private static bool ShouldRefreshEntryHazardRespawnMarker(HeroController hero)
+    {
+        const BindingFlags BF = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        try
+        {
+            var f = typeof(HeroController).GetField("lastHazardRespawnTime", BF);
+            if (f == null || hero == null) return false;
+            object v = f.GetValue(hero);
+            double last = 0.0;
+            if (v is double) last = (double)v;
+            else if (v is float) last = (float)v;
+            double dt = Time.timeAsDouble - last;
+            bool ok = dt <= 0.5;
+            MegaManXPlugin.Log?.LogInfo($"[MMX][HAZARDexit] entry refresh gate dt={dt:F3} <=0.5 -> {ok}");
+            return ok;
+        }
+        catch (System.Exception e)
+        {
+            MegaManXPlugin.Log?.LogWarning($"[MMX][HAZARDexit] entry refresh gate: {e.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>【v149】诊断：打印 playerData.hazardRespawnLocation 与场景中的重生标记，
+    /// 便于确认 Boss 场地的临时平台 marker 是否被正确保留。</summary>
+    private static void LogHazardRespawnMarkers(string tag)
+    {
+        const BindingFlags BF = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        try
+        {
+            var pd = PlayerData.instance;
+            if (_hazardRespawnLocField == null && pd != null)
+                _hazardRespawnLocField = pd.GetType().GetField("hazardRespawnLocation", BF | BindingFlags.Instance);
+            object loc = pd != null && _hazardRespawnLocField != null ? _hazardRespawnLocField.GetValue(pd) : null;
+            Vector2 v;
+            string locStr = TryObjectToVector2(loc, out v) ? $"{v.x:F2},{v.y:F2}" : "<null>";
+            var asm = typeof(HeroController).Assembly;
+            var sb = new System.Text.StringBuilder();
+            var hrmType = asm.GetType("HazardRespawnMarker");
+            if (hrmType != null)
+            {
+                var all = UnityEngine.Resources.FindObjectsOfTypeAll(hrmType);
+                if (all != null)
+                {
+                    foreach (var o in all)
+                    {
+                        var c = o as UnityEngine.Component;
+                        if (c == null) continue;
+                        sb.Append($" [HRM:{c.gameObject.name}@{c.transform.position.x:F2},{c.transform.position.y:F2}]");
+                    }
+                }
+            }
+            var rmType = asm.GetType("RespawnMarker");
+            if (rmType != null)
+            {
+                var list = rmType.GetProperty("Markers", BF)?.GetValue(null, null) as System.Collections.IEnumerable;
+                if (list != null)
+                {
+                    foreach (var m in list)
+                    {
+                        var c = m as UnityEngine.Component;
+                        if (c == null) continue;
+                        sb.Append($" [RM:{c.gameObject.name}@{c.transform.position.x:F2},{c.transform.position.y:F2}]");
+                    }
+                }
+            }
+            MegaManXPlugin.Log?.LogInfo($"[MMX][HAZARDexit] markers({tag}) pd.hazardRespawnLocation={locStr}{sb}");
+        }
+        catch (System.Exception e) { MegaManXPlugin.Log?.LogWarning($"[MMX][HAZARDexit] markers({tag}): {e.Message}"); }
+    }
+
+    /// <summary>【v144】照原版 HeroController.TakeDamage 5849-5881：按 GameManager.entryGateName
+    /// 把 playerData.hazardRespawnLocation 更新到当前场景入口的 HazardRespawnMarker / RespawnMarker。
+    /// 【v149】仅在 ShouldRefreshEntryHazardRespawnMarker 为 true 时调用。</summary>
+    private static void RefreshEntryHazardRespawnMarker(object gm)
+    {
+        const BindingFlags BF = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        try
+        {
+            var pd = PlayerData.instance;
+            if (gm == null || pd == null) return;
+            var gmType = gm.GetType();
+            var gate = gmType.GetProperty("entryGateName", BF)?.GetValue(gm, null) as string
+                    ?? gmType.GetField("entryGateName", BF)?.GetValue(gm) as string;
+            if (string.IsNullOrEmpty(gate)) return;
+            var asm = typeof(HeroController).Assembly;
+            var tpType = asm.GetType("TransitionPoint");
+            var markerType = asm.GetType("HazardRespawnMarker");
+            var setMarker = markerType != null
+                ? pd.GetType().GetMethod("SetHazardRespawn", BF, null, new[] { markerType }, null)
+                : null;
+            var tps = tpType?.GetProperty("TransitionPoints", BF)?.GetValue(null, null) as System.Collections.IEnumerable;
+            if (tps != null && setMarker != null)
+            {
+                foreach (var tp in tps)
+                {
+                    if (tp == null) continue;
+                    var n = tpType.GetField("name", BF)?.GetValue(tp) as string
+                         ?? tpType.GetProperty("name", BF)?.GetValue(tp, null) as string;
+                    if (n != gate) continue;
+                    object marker = tpType.GetField("respawnMarker", BF)?.GetValue(tp);
+                    if (marker == null) break;
+                    setMarker.Invoke(pd, new[] { marker });
+                    MegaManXPlugin.Log?.LogInfo($"[MMX][HAZARDexit] entry respawn marker set gate={gate}");
+                    return;
+                }
+            }
+            var rmType = asm.GetType("RespawnMarker");
+            var rms = rmType?.GetProperty("Markers", BF)?.GetValue(null, null) as System.Collections.IEnumerable;
+            var setVec = pd.GetType().GetMethod("SetHazardRespawn", BF, null,
+                new[] { typeof(Vector3), typeof(bool) }, null);
+            if (rms != null && setVec != null)
+            {
+                foreach (var m in rms)
+                {
+                    var comp = m as UnityEngine.Component;
+                    if (comp == null || comp.gameObject.name != gate) continue;
+                    setVec.Invoke(pd, new object[] { comp.gameObject.transform.position, true });
+                    MegaManXPlugin.Log?.LogInfo($"[MMX][HAZARDexit] entry respawn marker set (RespawnMarker) gate={gate}");
+                    return;
+                }
+            }
+        }
+        catch (System.Exception e) { MegaManXPlugin.Log?.LogWarning($"[MMX][HAZARDexit] RefreshEntryHazardRespawnMarker: {e.Message}"); }
+    }
+
+    /// <summary>【v144】反射调用 EventRegister.SendEvent(string)，对齐原版 HazardRespawn 事件链。</summary>
+    private static void SendEventRegister(string evt)
+    {
+        const BindingFlags BF = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        try
+        {
+            var er = typeof(HeroController).Assembly.GetType("EventRegister");
+            var m = er?.GetMethod("SendEvent", BF, null, new[] { typeof(string), typeof(UnityEngine.GameObject) }, null);
+            m?.Invoke(null, new object[] { evt, null });
+        }
+        catch (System.Exception e) { MegaManXPlugin.Log?.LogWarning($"[MMX][HAZARDexit] EventRegister.{evt}: {e.Message}"); }
+    }
+
+    /// <summary>【v144】照原版 HazardRespawn 8123：触发 HazardRespawnRestore.OnPrePosition，
+    /// 复位/升起 Boss 场地平台与场景物件（条件：重生点低于该组 checkReferenceOffset）。</summary>
+    private static void CallHazardRespawnRestorePrePosition()
+    {
+        const BindingFlags BF = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        try
+        {
+            var t = typeof(HeroController).Assembly.GetType("HazardRespawnRestore");
+            var m = t?.GetMethod("OnPrePosition", BF, null, new[] { typeof(Vector2) }, null);
+            if (m == null) return;
+            var pd = PlayerData.instance;
+            // 【v148】本函数早于 TryGetRespawnPoint 执行，原先懒初始化的
+            // _hazardRespawnLocField 此时还是 null → 首场即死永远跳过 OnPrePosition，
+            // Boss 场地升起平台不复位。这里先确保字段已取到。
+            if (_hazardRespawnLocField == null && pd != null)
+                _hazardRespawnLocField = pd.GetType().GetField("hazardRespawnLocation",
+                    BF | BindingFlags.Instance);
+            object loc = pd != null && _hazardRespawnLocField != null ? _hazardRespawnLocField.GetValue(pd) : null;
+            if (!TryObjectToVector2(loc, out Vector2 pos)) return;
+            m.Invoke(null, new object[] { pos });
+            MegaManXPlugin.Log?.LogInfo($"[MMX][HAZARDexit] HazardRespawnRestore.OnPrePosition {pos}");
+        }
+        catch (System.Exception e) { MegaManXPlugin.Log?.LogWarning($"[MMX][HAZARDexit] HazardRespawnRestore.OnPrePosition: {e.Message}"); }
     }
 
     private static bool TryGetRespawnPoint(HeroController hero, out Vector2 pos)
@@ -1945,17 +2263,16 @@ internal static class Patch_DamageHeroDirectly_OnEnter
         //     根本没有 hazardType/steamHazard；v40 的字段兜底、v41 的 VentRegion 全是死路
         //     （VentRegion 其实是风场组件，damager 对象名就叫 "Damager"）。
         //   · v37-v42 因此恒把蒸汽读成 hz=1 普通伤害 → lethal=false → 从不触发黑屏传送。
-        // 【v52 修正】部分怪物（投技/抓取）同样走这个非 V2 action：v43 的"一律 hz=10"
-        // 会把它们误判成蒸汽 → 普通挨打也触发黑屏传送。最新版小骑士 mod 的
-        // PatchDamageHeroDirectly.cs 默认 HazardType.ENEMY(1)，只有 spike/sink 才升级。
-        // 这里保留 v43 的环境默认口径（未识别到敌人仍是蒸汽，蒸汽黑屏不回归），
-        // 仅当伤害源/FSM owner 的父链带 HealthManager 或 Enemy 标签时降为普通伤害。
+        // 【v143 修正】默认 HazardType.ENEMY(1)，与小骑士 mod 最新版 PatchDamageHeroDirectly.cs
+        // 一致：只有 spikeHazard/sinkHazard 字段，或 DetectDamagerHazard 命中蒸汽白名单
+        //（对象名 'Damager' / VentRegion / steam·vent·geyser·hazard 关键词）才升级为即死地形。
+        // v43–v142 的「未识别=蒸汽」黑名单口径已两次把 Boss 投技/挥砍误送记录点，彻底反转。
         int dmg = NovaInvulnShared.ReadFsmIntField(__instance, "damageAmount", 1);
         int srcHz = NovaInvulnShared.DetectDamagerHazard(__instance);
-        int hz = 10;   // 默认环境即死蒸汽：强制走原生黑屏传送（v43 口径）
+        int hz = 1;    // 默认 ENEMY：只扣血不传送，绝不误送 Boss 攻击到记录点
         if (NovaInvulnShared.ReadFsmBoolField(__instance, "spikeHazard", false)) hz = 2;   // SPIKES
         else if (NovaInvulnShared.ReadFsmBoolField(__instance, "sinkHazard", false)) hz = 9; // SINK
-        else if (srcHz == 1) hz = 1;   // 【v52】ENEMY：怪物近战/投技，只扣血不传送
+        else if (srcHz == 10) hz = 10; // 【v143】蒸汽白名单命中 → 默认传送链
         string tag = hz == 1 ? "DamageHeroDirectly/ENEMY" : "DamageHeroDirectly/LETHAL";
         var result = NovaInvulnShared.TakeOverDirectDamage(__instance, dmg, hz, tag);
         NovaInvulnShared.FinishDamageAction(__instance, "DHD");
@@ -1999,6 +2316,11 @@ internal static class Patch_NovaStrikeCanTakeDamage
         // 【v99】接管期受击无敌窗口查询（模拟原版扣完血停抓的刹车）。
         bool hurtIframe = HeroSwitchService.Instance != null
                           && HeroSwitchService.Instance.IsHurtInvulnActive();
+        // 【v147】每次 Boss FSM 查询可抓状态都刷新时间戳（不受 2s 日志限频），
+        // 供 DetectDamagerHazard 排除同名的抓取投技 'Damager'。
+        if (MegaManXPlugin.ModEnabled && HeroVisualController.ActiveTakeover
+            && !NovaInvulnShared.ActiveOrRecent)
+            NovaInvulnShared.LastBossGrabQueryAt = Time.unscaledTime;
         if (MegaManXPlugin.ModEnabled && HeroVisualController.ActiveTakeover
             && !NovaInvulnShared.ActiveOrRecent
             && Time.unscaledTime >= _nextGrabGateLog)
@@ -2706,6 +3028,9 @@ internal static class Patch_TinkEffect_PropExactPosition
     {
         internal Collider2D Collider;
         internal bool UseOwnY;
+        internal bool ChangedPosition;
+        internal bool RecoilHero;
+        internal bool ChangedRecoil;
     }
 
     static System.Reflection.MethodBase TargetMethod()
@@ -2747,34 +3072,77 @@ internal static class Patch_TinkEffect_PropExactPosition
             MegaManXPlugin.Log?.LogInfo(
                 $"[TINKsrc] native nail tink inst={cLog?.name} obj={obj.name} parent={par} tag={obj.tag}");
         }
-        if (TuningConfig.Values.tinkFxExactHitPoint == 0 ||
-            !NailTravelGuardShared.IsPropSource(obj)) return;
+        bool prop = NailTravelGuardShared.IsPropSource(obj);
+        bool doExact = TuningConfig.Values.tinkFxExactHitPoint != 0 && prop;
+        // 【v145/v146】X 与 Zero 命中带 RecoilHero 的器物（苔骨/公告栏/硬物等）时，
+        // 原版 TinkEffect.TryDoTinkReactionNoDamager 会直接调 HeroController.RecoilLeft/
+        // Right/Down 把玩家弹开：X 远程连发每发都弹一次 → 远处打中后持续后退；
+        // Zero 光剑砍器物也被弹退，手感很怪。这里只在临时伤害源的同步调用栈内临时关掉
+        // RecoilHero，火花/音效/FSM TINK/器物破坏/pogo 全部保留，拼刀与受击击退不受影响。
+        bool doNoRecoil = prop && DamageService.SuppressPropRecoil;
+        if (!doExact && !doNoRecoil) return;
         var c = __instance as Component;
         if (c == null) return;
-        var colField = FindField(c.GetType(), "collider");
-        var yField = FindField(c.GetType(), "useOwnYPosition");
-        if (colField == null || colField.FieldType != typeof(Collider2D)) return;
-        __state = new TinkState
+        var st = new TinkState();
+        __state = st;
+        if (doExact)
         {
-            Collider = colField.GetValue(c) as Collider2D,
-            UseOwnY = yField != null && yField.FieldType == typeof(bool) && (bool)yField.GetValue(c)
-        };
-        colField.SetValue(c, null);
-        if (yField != null && yField.FieldType == typeof(bool)) yField.SetValue(c, false);
+            var colField = FindField(c.GetType(), "collider");
+            var yField = FindField(c.GetType(), "useOwnYPosition");
+            if (colField != null && colField.FieldType == typeof(Collider2D))
+            {
+                st.Collider = colField.GetValue(c) as Collider2D;
+                st.UseOwnY = yField != null && yField.FieldType == typeof(bool) && (bool)yField.GetValue(c);
+                st.ChangedPosition = true;
+                colField.SetValue(c, null);
+                if (yField != null && yField.FieldType == typeof(bool)) yField.SetValue(c, false);
+            }
+        }
+        if (doNoRecoil)
+        {
+            var rField = FindField(c.GetType(), "RecoilHero");
+            if (rField != null && rField.FieldType == typeof(bool))
+            {
+                st.RecoilHero = (bool)rField.GetValue(c);
+                rField.SetValue(c, false);
+                st.ChangedRecoil = true;
+            }
+        }
+    }
+
+    static void Restore(object __instance, TinkState __state)
+    {
+        if (__state == null) return;
+        var c = __instance as Component;
+        if (c == null) return;
+        if (__state.ChangedPosition)
+        {
+            var colField = FindField(c.GetType(), "collider");
+            var yField = FindField(c.GetType(), "useOwnYPosition");
+            if (colField != null && colField.FieldType == typeof(Collider2D))
+                colField.SetValue(c, __state.Collider);
+            if (yField != null && yField.FieldType == typeof(bool))
+                yField.SetValue(c, __state.UseOwnY);
+        }
+        if (__state.ChangedRecoil)
+        {
+            var rField = FindField(c.GetType(), "RecoilHero");
+            if (rField != null && rField.FieldType == typeof(bool))
+                rField.SetValue(c, __state.RecoilHero);
+        }
     }
 
     [HarmonyPostfix]
     static void Postfix(object __instance, TinkState __state)
     {
-        if (__state == null) return;
-        var c = __instance as Component;
-        if (c == null) return;
-        var colField = FindField(c.GetType(), "collider");
-        var yField = FindField(c.GetType(), "useOwnYPosition");
-        if (colField != null && colField.FieldType == typeof(Collider2D))
-            colField.SetValue(c, __state.Collider);
-        if (yField != null && yField.FieldType == typeof(bool))
-            yField.SetValue(c, __state.UseOwnY);
+        Restore(__instance, __state);
+    }
+
+    [HarmonyFinalizer]
+    static System.Exception Finalizer(object __instance, TinkState __state, System.Exception __exception)
+    {
+        Restore(__instance, __state);
+        return __exception;
     }
 }
 
@@ -2927,6 +3295,31 @@ internal static class Patch_SuppressVanillaDamage
         {
             return true;       // 反射失败时保守放行，避免破坏游戏
         }
+    }
+
+    /// <summary>
+    /// 【v176】原生下劈命中真敌人回能补口：downSlashUseNative=1 时下劈走宿主
+    /// DamageEnemies.TryDoDamage → HitTaker.Hit，完全绕开自研 DamageService.Hit
+    /// 第 513 行的 EnergySystem.OnHitEnemy(0)，所以下劈打中不回能。
+    /// 仅在原生下劈窗口内、确实结算伤害（__result=true）且目标有 HealthManager
+    /// 时按与 DamageService.Hit 完全相同的口径补一次回能（X +5 / Zero +2 / 终甲 +1）；
+    /// 器物/草/尖刺/非玩家伤害不回能，宿主 damagedColliders 已按 collider 去重。
+    /// </summary>
+    [HarmonyPostfix]
+    static void Postfix(object __instance, Collider2D target, bool __result)
+    {
+        if (!__result || !MegaManXPlugin.ModEnabled || !HeroVisualController.ActiveTakeover
+            || !NativeDownSlashBridge.Active || target == null) return;
+        try
+        {
+            var t = __instance.GetType();
+            var fIsHero = t.GetField("isHeroDamage",
+                BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public);
+            if (fIsHero != null && !(bool)fIsHero.GetValue(__instance)) return;
+            if (target.GetComponentInParent<HealthManager>(true) == null) return;
+            EnergySystem.OnHitEnemy(0);
+        }
+        catch { }
     }
 }
 

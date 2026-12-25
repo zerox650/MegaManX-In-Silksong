@@ -34,6 +34,10 @@ public sealed class FalconFlightController : MonoBehaviour
     private float _savedGravityScale = -1f;
     private float _timer;
     private bool _active;
+    // 【2026-12-23】飞行中飞过场景：过场期不打断宿主吸附，但记下"曾过场"；
+    // 过场一结束立刻 Cancel，避免带着 _active/重力锁0/无敌/护盾进入新场景继续往上飞、
+    // 且按跳 toggle 又可能被过场期 cState 挡住（用户实测"无法停止飞行一直在往上飞"）。
+    private bool _transitionedWhileActive;
     // 【2026-12-06】飞行无敌：SetTakeNoDamage 覆盖 hazard（与 NovaStrike 同口径）。
     private bool _takeNoDamageOn;
     // 【2026-12-07 蒸汽卡死根治】照抄小骑士暗影冲刺第一道防线：真正置宿主
@@ -102,8 +106,22 @@ public sealed class FalconFlightController : MonoBehaviour
     {
         // 【2026-12-07】运行期卡死自愈：无敌期低频清理 doingHazardRespawn 残留。
         NovaInvulnShared.TickStuckGuard();
-        // 过场期间：飞行状态/无敌/护盾/音效保持，但不判落地/超时、不 Cancel。
-        if (_active && InLevelTransition()) return;
+        // 过场期间：飞行状态/无敌/护盾/音效保持，但不判落地/超时、不 Cancel；
+        // 只记录"飞行中发生过场"，供过场结束后立即收尾。
+        if (_active && InLevelTransition())
+        {
+            _transitionedWhileActive = true;
+            return;
+        }
+        // 【2026-12-23】过场结束后的第一帧就停飞：还原重力/无敌/护盾/循环音，
+        // 绝不把飞行状态带进新场景（不打断过场本身，速度在过场期已完全交还宿主）。
+        if (_active && _transitionedWhileActive)
+        {
+            _transitionedWhileActive = false;
+            Cancel();
+            _log?.LogInfo("[FALCON] Free Move OFF (scene transition)");
+            return;
+        }
         if (!HeroVisualController.ActiveTakeover) { if (_active) Cancel(); return; }
 
         // 只在 X + 猎鹰外观时可飞
@@ -147,16 +165,19 @@ public sealed class FalconFlightController : MonoBehaviour
             || TuningConfig.Values.falconFlightEnabled == 0) return false;
         _hero = HeroController.instance;
         if (_hero == null || _hero.cState == null) return false;
-        if (_hero.cState.onGround || _hero.cState.wallSliding || _hero.cState.dashing
-            || _hero.cState.recoiling) return false;
 
-        // 【2026-12-06 用户定案】落地前可无限次触发：
-        // 无限模式(_active 也放行，且不看 doubleJumped) → 飞行中/时间到后仍在空中，
-        // 每次按跳都能再次接管并刷新维持时间；单次模式保留旧的"一次机会"语义。
         // 【2026-12-06 用户定案 v2】飞行中再按跳 = 停止飞行（toggle 关）；
         // 空中停飞后再按跳 = 重新开始飞行（toggle 开）。所以飞行中也要放行二段跳机会，
         // 由 TryTriggerFromDoubleJump 判断 _active 走 Cancel 还是 Trigger。
-        if (_active) return true;   // 飞行中再按跳=toggle关，不受能量门槛限制
+        // 【2026-12-23】提到 cState 前置之前：飞过场景后 cState 可能短暂处于
+        // dashing/wallSliding/recoiling，若仍被前置挡住会导致按跳无法关闭飞行。
+        if (_active) return true;   // 飞行中再按跳=toggle关，不受能量门槛/状态位限制
+
+        // 【2026-12-06 用户定案】落地前可无限次触发：
+        // 无限模式(且不看 doubleJumped) → 飞行中/时间到后仍在空中，
+        // 每次按跳都能再次接管并刷新维持时间；单次模式保留旧的"一次机会"语义。
+        if (_hero.cState.onGround || _hero.cState.wallSliding || _hero.cState.dashing
+            || _hero.cState.recoiling) return false;
 
         // 【2026-12-21 用户定案】能量低于门槛(默认5)无法进入飞行状态。
         if (!EnergySystem.Infinite
@@ -238,9 +259,15 @@ public sealed class FalconFlightController : MonoBehaviour
     {
         if (!_active) return;
         _active = false;
-        if (_rb != null && _savedGravityScale >= 0f)
+        _transitionedWhileActive = false;
+        if (_rb != null)
         {
-            _rb.gravityScale = _savedGravityScale;
+            // 【v144 防护】若触发飞行时宿主 gravityScale 已被别处压成 0（过场/冲刺/环境），
+            // _savedGravityScale 会是 -1 → 过去 Cancel 不还原重力，人物此后一直飘着，
+            // 体感就是"飞行停不下来"。兜底还原宿主默认重力 1.0。
+            if (_savedGravityScale < 0f)
+                _log?.LogInfo("[FALCON] Free Move OFF gravity fallback=1.0 (no saved scale)");
+            _rb.gravityScale = _savedGravityScale >= 0f ? _savedGravityScale : 1f;
             _savedGravityScale = -1f;
         }
         if (_takeNoDamageOn)
@@ -267,7 +294,7 @@ public sealed class FalconFlightController : MonoBehaviour
         if (_shadowDashInvulnOn) ApplyShadowDashInvulnerability();
         // 过场期间：速度完全交还宿主（SetVelocity.zero + 位置吸附），不再写 ±14。
         // 松开方向键出场景外的根因就是过场期还在写速度；暂停写速度即可根治。
-        if (InLevelTransition()) return;
+        if (InLevelTransition()) { _transitionedWhileActive = true; return; }
         var input = CombatInput.Instance;
         float hx = input != null ? input.HorizontalInput : 0f;
         float vyIn = input != null ? -input.VerticalInput : 0f;  // VerticalInput=down-up，飞行上=+1
@@ -323,7 +350,13 @@ public sealed class FalconFlightController : MonoBehaviour
             var col = found[i];
             if (col == null) continue;
             // ①感知盒/触发器一律不参与接触伤害（贴身实体才算撞到护盾）。
-            if (col.isTrigger) continue;
+            // 【v168】例外：带 HealthManager 的实体受击盒（如 Silk Training Dummy 练习假人）
+            // 原版实现把唯一 BoxCollider2D 设为 isTrigger=true，旧版一刀切 skip 导致护盾
+            // 完全打不到木桩。放行"挂 HealthManager 的 trigger 受击体"，名字黑名单 +
+            // ≥2px AABB 实质重叠校验继续拦掉 Alert/Range/Detector 感知盒与擦边。
+            var hm = col.GetComponentInParent<HealthManager>();
+            bool combatTrigger = col.isTrigger && hm != null && !hm.isDead;
+            if (col.isTrigger && !combatTrigger) continue;
             if (col.GetComponentInParent<HeroController>() != null) continue;
             var go = col.gameObject;
             if (go == hero.gameObject) continue;
@@ -336,7 +369,6 @@ public sealed class FalconFlightController : MonoBehaviour
                 cn.Contains("Pickup") || cn.Contains("Check"))
                 continue;
             if (col.GetComponentInParent<CurrencyObjectBase>() != null) continue;
-            var hm = col.GetComponentInParent<HealthManager>();
             if (hm != null && hm.isDead) continue;
 
             // ②真实 AABB 实质重叠校验：判定圆包围盒与目标受击盒必须有 ≥2px 交集。
@@ -408,7 +440,7 @@ public sealed class FalconFlightController : MonoBehaviour
         // 【2026-12-07】LateFixedUpdate 的 buffered hit 在本帧稍后结算 → 这里最后一次重锁 shadowDashing。
         if (_shadowDashInvulnOn) ApplyShadowDashInvulnerability();
         // 过场期间与 FixedUpdate 同口径：不写速度，交还宿主过场吸附。
-        if (InLevelTransition()) return;
+        if (InLevelTransition()) { _transitionedWhileActive = true; return; }
         var input = CombatInput.Instance;
         float hx = input != null ? input.HorizontalInput : 0f;
         float vyIn = input != null ? -input.VerticalInput : 0f;

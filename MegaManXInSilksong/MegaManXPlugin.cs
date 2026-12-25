@@ -109,6 +109,7 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         Log.LogInfo($"Game version: {Application.version}, Unity: {Application.unityVersion}");
 
         BakedSpriteSheet.Initialize(Log);
+        JitterDiag.Install(Log);        // 【v180】只读帧级抽动诊断（含大黄蜂态，绝不改游戏状态）
         TuningConfig.Initialize(Log);   // 实时调参表（游戏运行中改 tuning.json 即生效）
         // 【v58 能量系统】必须在 TuningConfig 之后：读默认能量/上限，秘籍解锁标志也来自 tuning.json。
         EnergySystem.Initialize(Log);
@@ -220,6 +221,17 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         // 往原生 Options 注入入口（NativeSettingsMenu）。两者都只读写 tuning.json。
         ModMenuSettings.Initialize(Log);
         NativeSettingsMenu.Initialize(Log);
+        // 【v151】钟道站/快速传送 UI 只读诊断 + 过场护栏（不改原版行为）
+        BellwayTravelDiag.Install(_harmony, Log);
+        // 【v154】洛克人接管态自带二段跳/蹬墙跳/攀墙，绕过丝之歌技能解锁
+        MegaManAbilityGate.Install(_harmony, Log);
+        // 【v160】洛克人接管态免疫雪山寒冷/冷水扣血/脏水 debuff
+        MegaManEnvImmunity.Install(_harmony, Log);
+        // 【v171】坐椅子存档链路只读诊断（定位「坐椅子无法存档」断点）
+        // 【v181】存档归因已单变量收口（与本 mod 无关）；v171/v172 的 1Hz 心跳 Dump 内含
+        // AccessTools.TypeByName 全程序集扫描，坐椅后 30s 内每秒造成 40~50ms 主线程卡顿
+        // （用户实测「移动时画面定时抽动」铁证），停用整套存档探针，零常驻开销。
+        // SaveGameDiag.Install(_harmony, Log);
 
         Log.LogInfo($"StartAsHornet={_startAsHornet.Value}. Press {_switchKey.Value} to take over / switch X<->Zero; " +
                     $"{_revertKey.Value} to give rendering back to Hornet.");
@@ -427,13 +439,19 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         }
     }
 
+    // 【v161】接管态帧率探针：每 5s 输出一次实测 FPS，用于验证掉帧优化是否生效。
+    private int _perfFrames;
+    private float _perfSeconds;
+
     private void Update()
     {
+        JitterDiag.Tick();     // 【v180】只读帧级抽动诊断（不依赖接管态）
         TuningConfig.Tick();   // 热检测 tuning.json（每 0.5s）
         ModMenuSettings.Tick();     // 【v56】ModMenu 晚于本 mod 加载，每帧重试注册设置页
         NativeSettingsMenu.Tick();  // 【v140】热重载 / UIManager 晚就绪时重试注入原生入口
         SecretCodeListener.Tick();  // 【v58】彩蛋：上上下下左右左右（全局监听，含设置页）
         NovaInvulnShared.TickPostHazardRecover();  // 【2026-12-22】蒸汽链后全闸门复位兜底
+        // SaveGameDiag.Tick();  // 【v181 停用】见 Install 处说明
         if (!_enabled.Value || !InGameplay()) return;
 
         // 【v58 能量系统】自然回复 / 终甲持续消耗 / 飞行持续消耗（仅游玩态）。
@@ -508,6 +526,25 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         if (Input.GetKeyDown(_dumpKey.Value))
         {
             AtlasDumper.DumpAll();
+        }
+
+        // 【v161】接管态真实 FPS 探针（不采样菜单/大黄蜂态，5s 一条，开销可忽略）
+        if (HeroVisualController.ActiveTakeover)
+        {
+            _perfFrames++;
+            _perfSeconds += Time.unscaledDeltaTime;
+            if (_perfSeconds >= 5f)
+            {
+                Log?.LogInfo($"[PERFdiag] takeover fps={_perfFrames / _perfSeconds:0.0} " +
+                             $"avgFrameMs={_perfSeconds * 1000f / Mathf.Max(1, _perfFrames):0.0}");
+                _perfFrames = 0;
+                _perfSeconds = 0f;
+            }
+        }
+        else
+        {
+            _perfFrames = 0;
+            _perfSeconds = 0f;
         }
     }
 

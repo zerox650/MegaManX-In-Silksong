@@ -245,6 +245,10 @@ public sealed class MeleeCombat : MonoBehaviour
             var col = found[i];
             if (col == null) continue;
 
+            // 【v165】已割掉的草残留碰撞盒跳过（同 BusterProjectiles 修复）：割草后
+            // GrassCut 已 Destroy、enableColliders 仍 enabled，光剑再扫到会重复命中消耗判定。
+            if (DamageService.IsCutGrassRemainder(col.gameObject)) continue;
+
             // 跳过玩家自己与自己的投射物，避免自伤/打飞自己的子弹。
             if (col.GetComponentInParent<HeroController>() != null) continue;
 
@@ -336,6 +340,10 @@ public sealed class MeleeCombat : MonoBehaviour
                         { responder = cps2[k]; responderGo = cps2[k].gameObject; break; }
                     }
                 }
+                // 【v159】梅果/草丛采集物无 IHitResponder/受击 FSM（靠原生攻击 collider
+                // OnTriggerEnter2D 或 FSM 采集事件），放行到 DamageService.Hit 补调交互。
+                if (responderGo == null && DamageService.IsFoliageOrBerry(col.gameObject))
+                    responderGo = col.gameObject;
                 if (responderGo == null) continue;
             }
             // 【2026-12-22 地刺打不到根治】spikeOk 时上面整块被跳过（条件含 !spikeOk），
@@ -530,9 +538,17 @@ public sealed class MeleeCombat : MonoBehaviour
                 catch { }
                 if (string.IsNullOrEmpty(name)) name = e.ToString();
                 if (string.IsNullOrEmpty(name)) continue;
+                // 【v159】采集物/植被 FSM 常用 COLLECT/CUT/INTERACT/CONTACT 等事件
                 if (name.IndexOf("TAKE DAMAGE", System.StringComparison.OrdinalIgnoreCase) >= 0
                     || string.Equals(name, "HIT", System.StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(name, "DAMAGE", System.StringComparison.OrdinalIgnoreCase))
+                    || string.Equals(name, "DAMAGE", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "COLLECT", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "COLLECTED", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "PICKUP", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "INTERACT", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "CONTACT", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "CUT", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(name, "BREAK", System.StringComparison.OrdinalIgnoreCase))
                     return true;
             }
         }
