@@ -184,9 +184,11 @@ internal static class Patch_SuppressVanillaDashPressed
 /// 接管期间必须把这条技能链一起短路：
 ///  1. ThrowTool(bool) 直接 return —— 不生成任何原生工具弹体/音效；
 ///  2. CanThrowTool() 恒 false —— 兜底，别处调用也不会进入投掷状态；
-///  3. CanCast() 恒 false —— 丝之歌法术入口一并屏蔽，杜绝"天星击+原生施法"叠加。
+///  3. 【v185 移除旧 Patch_SuppressCanCast】12-23 版 CanCast() 已无任何调用者，
+///     缚丝走 CanBind() + FSM 监听 inputActions.Cast，本 mod 从未拦截它们，
+///     因此洛克人状态下「缚丝」保持丝之歌原生逻辑（剧情场景可用）。
 /// 未接管时全部放行，大黄蜂原版技能完全不受影响。
-/// 签名经 dnfile 读签名 blob 确认：ThrowTool=20 01 01 02(bool)，CanThrowTool/CanCast=20 00 02(bool 无参)。
+/// 签名经 dnfile 读签名 blob 确认：ThrowTool=20 01 01 02(bool)，CanThrowTool=20 00 02(bool 无参)。
 /// </summary>
 [HarmonyPatch]
 internal static class Patch_SuppressThrowTool
@@ -211,27 +213,6 @@ internal static class Patch_SuppressCanThrowTool
     {
         var t = AccessTools.TypeByName("HeroController");
         return t != null ? AccessTools.Method(t, "CanThrowTool", System.Type.EmptyTypes) : null;
-    }
-
-    [HarmonyPrefix]
-    static bool Prefix(ref bool __result)
-    {
-        if (MegaManXPlugin.ModEnabled && HeroVisualController.ActiveTakeover)
-        {
-            __result = false;
-            return false;
-        }
-        return true;
-    }
-}
-
-[HarmonyPatch]
-internal static class Patch_SuppressCanCast
-{
-    static System.Reflection.MethodBase TargetMethod()
-    {
-        var t = AccessTools.TypeByName("HeroController");
-        return t != null ? AccessTools.Method(t, "CanCast", System.Type.EmptyTypes) : null;
     }
 
     [HarmonyPrefix]
@@ -2844,10 +2825,9 @@ internal static class CombatPatchInstaller
             typeof(Patch_SuppressVanillaDash),
             typeof(Patch_SuppressVanillaDashEntry),
             typeof(Patch_SuppressVanillaDashPressed),   // C 专用：连宿主 FSM 的 Dash 输入入口一起屏蔽
-            // 【2026-12-05 C 键触发大黄蜂技能】QuickCast → ThrowTool/CanCast 三条链一起屏蔽
+            // 【v185】仅屏蔽 QuickCast（技能/工具）的宿主投掷链；Cast（缚丝）走原生逻辑
             typeof(Patch_SuppressThrowTool),
             typeof(Patch_SuppressCanThrowTool),
-            typeof(Patch_SuppressCanCast),
             typeof(Patch_SuppressVanillaNailCharge),
             typeof(Patch_AirDashNoGravity),
             typeof(Patch_WallSlideSpeed),

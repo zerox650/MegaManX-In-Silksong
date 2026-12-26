@@ -106,10 +106,13 @@ public static class SecretCodeListener
         v.energyCheatUnlocked = turnOn ? 1 : 0;
         // 开关显示与否、无限能量本身都跟着秘籍状态一起切（隐藏即强制关闭）。
         v.energyInfinite = turnOn ? 1 : 0;
+        // 【v185】关闭秘籍时能量旋钮全部回到默认值并隐藏「能量设置」页；
+        // 仅关闭「无限能量」开关（秘籍仍开）不会触发。
+        if (!turnOn) TuningConfig.ApplyEnergyCheatGate();
         TuningConfig.SaveSettings();
 
-        _log?.LogInfo($"[ENERGY][SECRET] 上上下下左右左右 → {(turnOn ? "开启" : "关闭")}无限能量" +
-                      $"（开关{(turnOn ? "显示" : "隐藏")}），已保存。");
+        _log?.LogInfo($"[ENERGY][SECRET] 上上下下左右左右 → {(turnOn ? "开启" : "关闭")}秘籍" +
+                      $"（能量设置页{(turnOn ? "显示" : "隐藏并恢复默认")}），已保存。");
 
         // 触发音效：X6 PG01_ID10。默认 X6 原生版(0.58s)，配置 "x5" 切 X5 版(1.74s)，
         // 也允许直接填常量名。两版均已烘焙进 DLL，无需外部文件。

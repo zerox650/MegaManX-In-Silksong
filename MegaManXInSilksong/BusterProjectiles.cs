@@ -56,6 +56,10 @@ public sealed class BusterProjectiles : MonoBehaviour
         // 【2026-12-21】标记幻梦零小剑气：空圆斩连击会堆积大量 Pierce 弹导致掉帧，
         // 每次新一批生成前用 ClearGenmuWaves() 只清这一类，不影响大剑气/其它弹。
         public bool IsGenmuWave;
+        // 【v183】猎鹰甲千兆针雨：高速竖直 Pierce 弹，走与幻梦零剑气同款轻量扫掠路径
+        // （30Hz 命中检查 + 单沿运动轴扩展的扫掠盒 + collider Immune 快速跳过），
+        // 避免每发每 tick 15 次全层 OverlapBox 导致堆积后掉帧。
+        public bool IsGigaSpear;
         // 【v160】幻梦零上加特效攻击的独立大剑气（用于命中日志与调试器判定框绘制）。
         public bool IsGenmuBigWave;
         // 【2026-12-21】参考落凤破：这段时间内照常飞行但不显示、不做命中判定。
@@ -325,6 +329,7 @@ public sealed class BusterProjectiles : MonoBehaviour
             Pierce = true,
             SpawnBallOnHit = false,
             NoEnergy = true,   // 【v58】猎鹰千兆针雨：命中不回能
+            IsGigaSpear = true,
         });
     }
 
@@ -857,22 +862,33 @@ public sealed class BusterProjectiles : MonoBehaviour
             //   ② 一次覆盖 PrevPos→Pos 整段扫掠的宽盒，替代 4 次分段采样；
             //   ③ 命中后立即把 collider instance id 记入 p.Immune，下轮 O(1) 跳过。
             bool genmu = p.IsGenmuWave;
-            if (genmu && (p.Ticks & 1) == 1) continue;
+            bool gigaSpear = p.IsGigaSpear;
+            bool fastSweep = genmu || gigaSpear;
+            if (fastSweep && (p.Ticks & 1) == 1) continue;
 
             // 【扫掠检测】子弹每 tick 走 0.6 世界单位 > 判定盒 0.22，单点 OverlapBox
             // 会在两帧之间"穿过"敌人。沿 PrevPos→Pos 分段采样，步长 ≤ 判定盒边长一半，
             // 保证路径上任意 hurtbox 都不会被跳过。
+            // 【v183】千兆针雨与幻梦零剑气同走轻量扫掠：针弹 180/s 每 tick 走 3 单位、
+            // 判定盒宽约 0.35 → 原细分成 15 次全层 OverlapBox/发/tick，6 发/波 × 5 波
+            // 峰值 30 发同时在场 ≈ 450 次/tick（约 27000 次/秒），实测 dt 爬到 173.6ms。
+            // 改为 30Hz 单次扫掠盒（仅沿运动 Y 轴扩展 travel，不横向扩大误伤邻列），
+            // 配合 collider Immune 跳过，命中判定与伤害口径不变。
             float travel = Vector2.Distance(p.PrevPos, p.Pos);
-            int steps = genmu ? 1 : Mathf.Max(1, Mathf.CeilToInt(travel / (size.x * 0.5f)));
-            Vector2 querySize = genmu ? size + new Vector2(travel, travel) : size;
+            int steps = fastSweep ? 1 : Mathf.Max(1, Mathf.CeilToInt(travel / (size.x * 0.5f)));
+            Vector2 querySize = genmu ? size + new Vector2(travel, travel)
+                              : gigaSpear ? new Vector2(size.x, size.y + travel)
+                              : size;
+            Vector2 segDelta = p.Pos - p.PrevPos;
+            float segLenSq = segDelta.x * segDelta.x + segDelta.y * segDelta.y;
             bool hitSomething = false;
             for (int s = 0; s <= steps && !hitSomething; s++)
             {
-                Vector2 sample = genmu
+                Vector2 sample = fastSweep
                     ? (p.PrevPos + p.Pos) * 0.5f
                     : Vector2.Lerp(p.PrevPos, p.Pos, s / (float)steps);
                 int n = Physics2D.OverlapBox(sample, querySize, 0f, filter, _overlaps);
-                if (n > 0 && !genmu && (p.Ticks % 20 == 0))
+                if (n > 0 && !fastSweep && (p.Ticks % 20 == 0))
                     _log?.LogDebug($"Buster tick={p.Ticks} sample={sample} overlaps={n}");
 
                 for (int i = 0; i < n; i++)
@@ -884,8 +900,8 @@ public sealed class BusterProjectiles : MonoBehaviour
                     if (DamageService.IsCutGrassRemainder(col.gameObject)) continue;
                     // 幻梦零剑气：同一碰撞体已被本道剑气命中过就 O(1) 跳过，
                     // 不再做父链组件扫描 / FSM 反射 / 重复 DamageService.Hit。
-                    int colId = genmu ? col.GetInstanceID() : 0;
-                    if (genmu && p.Immune.Contains(colId)) continue;
+                    int colId = fastSweep ? col.GetInstanceID() : 0;
+                    if (fastSweep && p.Immune.Contains(colId)) continue;
                     // 【useTriggers=true 后的名字黑名单】排除感知/检测/拾取/地形盒。
                     // 这些盒比实体大得多，会让"敌人离很远也掉血、子弹炮口瞬消"。
                     string cn = col.name;
@@ -1037,10 +1053,37 @@ public sealed class BusterProjectiles : MonoBehaviour
                     // 命中点必须落在目标实际包围盒内（含判定盒半径容差）。
                     // 不用"中心距离"——大体型 Boss 的身体中心离命中点很远会被误排除。
                     // 这保证子弹确实飞到目标身上，而不是被大感知盒的边缘擦到。
+                    // 【v183】宽扫掠盒的 sample 在中点，须取扫掠段上离目标最近的真实位置
+                    // 做命中容差与伤害落点判定，否则长距离飞行会漏伤。
+                    Vector2 hitSample = sample;
+                    if ((gigaSpear || genmu || p.IsGenmuBigWave) && segLenSq > 0.0001f)
+                    {
+                        var cb = col.bounds.center;
+                        float t = Mathf.Clamp01(((cb.x - p.PrevPos.x) * segDelta.x
+                                               + (cb.y - p.PrevPos.y) * segDelta.y) / segLenSq);
+                        hitSample = p.PrevPos + segDelta * t;
+                    }
                     var b = col.bounds;
-                    float dx = Mathf.Max(b.min.x - sample.x, 0f, sample.x - b.max.x);
-                    float dy = Mathf.Max(b.min.y - sample.y, 0f, sample.y - b.max.y);
-                    if (dx * dx + dy * dy > size.x * size.x) continue;
+                    // 【v185】幻梦零超大剑气（IsGenmuBigWave）判定盒宽 12.84 / 高 24，
+                    // 旧版把扫掠采样点 sample（剑气中心线）当命中点且用 size.x 当圆形
+                    // 容差半径 → 打到远处物体时受击特效飘在离目标十几单位的空中。
+                    // 改为：容差按扫掠盒 AABB 半尺寸判定，命中点取目标 collider 上
+                    // 离扫掠段最近的点（clamp 到 bounds），保证特效贴在受击物体表面。
+                    if (p.IsGenmuBigWave)
+                    {
+                        float gx = Mathf.Max(b.min.x - hitSample.x, 0f, hitSample.x - b.max.x);
+                        float gy = Mathf.Max(b.min.y - hitSample.y, 0f, hitSample.y - b.max.y);
+                        if (gx > querySize.x * 0.5f + 0.1f || gy > querySize.y * 0.5f + 0.1f)
+                            continue;
+                        hitSample = new Vector2(Mathf.Clamp(hitSample.x, b.min.x, b.max.x),
+                                                Mathf.Clamp(hitSample.y, b.min.y, b.max.y));
+                    }
+                    else
+                    {
+                        float dx = Mathf.Max(b.min.x - hitSample.x, 0f, hitSample.x - b.max.x);
+                        float dy = Mathf.Max(b.min.y - hitSample.y, 0f, hitSample.y - b.max.y);
+                        if (dx * dx + dy * dy > size.x * size.x) continue;
+                    }
 
                     // 【v104】软水体（Soft Waterfall Region / Rain Region (Waterfall) 等）不是实体：
                     // 仍然走 DamageService.Hit 触发原生水花 FSM/ReceivedDamageProxy 交互，
@@ -1052,17 +1095,17 @@ public sealed class BusterProjectiles : MonoBehaviour
                     // 触发割草/采集交互，但子弹不被消耗、继续向前飞。带 Breakable/IHitResponder/
                     // TinkEffect 的硬物（苔藓球/钟乳石）不算软植被，仍照常消耗子弹。
                     bool softPass = softWater || (!p.IsBall && DamageService.IsSoftVegetation(col.gameObject));
-                    if (genmu) p.Immune.Add(colId);
-                    else
+                    if (fastSweep) p.Immune.Add(colId);
+                    if (!fastSweep)
                     {
                         _log?.LogDebug($"[BULLETdiag] hit col={col.name} target={hitTarget.name} enemy={enemyOk} active={hitTarget.activeInHierarchy} softWater={softWater} softPass={softPass}");
                         if (p.IsGenmuBigWave)
-                            _log?.LogInfo($"[GENMUbig] hit col={col.name} target={hitTarget.name} enemy={enemyOk} at={sample} dmg={p.Damage}");
+                            _log?.LogInfo($"[GENMUbig] hit col={col.name} target={hitTarget.name} enemy={enemyOk} at={hitSample} dmg={p.Damage}");
                     }
                     // 统一伤害落地（v58：特殊弹命中不回能）
                     // 【v100】子弹扫掠采样点就是真实命中点，传给 DamageService 让 tink 火花落在牌子表面。
                     DamageService.Hit(hitTarget, p.Damage, p.Direction, melee: false, stun: 0.4f,
-                                      noEnergy: p.NoEnergy, hitPoint: sample);
+                                      noEnergy: p.NoEnergy, hitPoint: hitSample);
                     if (p.IsBall)
                     {
                         // 原版 Hitbox.linger_frames=5：命中后禁用 5 物理帧再启用。
@@ -1078,7 +1121,7 @@ public sealed class BusterProjectiles : MonoBehaviour
                         {
                             float ahead = 20f / BakedSpriteSheet.PixelsPerUnit * charScale;
                             float ballDir = p.Vel.x >= 0f ? 1f : -1f;
-                            SpawnBall(sample + new Vector2(ballDir * ahead, 0f), ballDir);
+                            SpawnBall(hitSample + new Vector2(ballDir * ahead, 0f), ballDir);
                         }
                         if (!softPass && !p.Pierce)
                         {
@@ -1086,7 +1129,7 @@ public sealed class BusterProjectiles : MonoBehaviour
                         }
                         else if (softPass && (p.Ticks % 20 == 0))
                         {
-                            _log?.LogDebug($"[BULLETdiag] soft pass-through target={hitTarget.name} at={sample} ticks={p.Ticks} (interaction kept, projectile alive)");
+                            _log?.LogDebug($"[BULLETdiag] soft pass-through target={hitTarget.name} at={hitSample} ticks={p.Ticks} (interaction kept, projectile alive)");
                         }
                     }
                     hitSomething = true;

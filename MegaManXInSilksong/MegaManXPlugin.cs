@@ -104,6 +104,9 @@ public partial class MegaManXPlugin : BaseUnityPlugin
             _specialKey.Value = KeyCode.C;
             Log.LogInfo("[KEY] Migrated legacy SpecialKey K -> C (C is now the special attack key).");
         }
+        // 【v182】把 BepInEx 默认键作为原生自定义动作的初始绑定；
+        // 之后玩家在 Options → Controls 里改键会持久化到游戏 LocalSharedData，优先于 BepInEx 配置。
+        NativeControlsIntegration.SetConfigDefaults(_switchKey.Value.ToString(), _revertKey.Value.ToString());
 
         Log.LogInfo($"Plugin {Id} v{Version} loaded.");
         Log.LogInfo($"Game version: {Application.version}, Unity: {Application.unityVersion}");
@@ -211,6 +214,8 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         // 逐类独立安装：单个补丁目标签名不匹配时只跳过该补丁并打 warning，
         // 不再让 PatchAll 的 HarmonyException 中断 Awake()（曾导致 U 切换键全失效）。
         CombatPatchInstaller.Install(_harmony, Log);
+        // 【v182】原生输入动作联动 + Options/Controls 换人键位注入
+        NativeControlsIntegration.Install(_harmony, Log);
 
         // 【2026-12-05 最终潜跃】只读诊断，默认关闭（见 FinalDiveDiag 配置）。
         // 20Hz 全场景 Animator 扫描 + 逐条 File.AppendAllText 会掉帧，平时不要开。
@@ -220,6 +225,8 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         // 【v140】设置页双路径：装了 ModMenu 只走 Mod Options；没装则由本 mod 自己
         // 往原生 Options 注入入口（NativeSettingsMenu）。两者都只读写 tuning.json。
         ModMenuSettings.Initialize(Log);
+        // 【v186】安装原生菜单关闭钩子（DisableScreens / UIClosePauseMenu）
+        NativeSettingsMenu.Install(_harmony, Log);
         NativeSettingsMenu.Initialize(Log);
         // 【v151】钟道站/快速传送 UI 只读诊断 + 过场护栏（不改原版行为）
         BellwayTravelDiag.Install(_harmony, Log);
@@ -227,6 +234,8 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         MegaManAbilityGate.Install(_harmony, Log);
         // 【v160】洛克人接管态免疫雪山寒冷/冷水扣血/脏水 debuff
         MegaManEnvImmunity.Install(_harmony, Log);
+        // 【v185】对话时自动换回大黄蜂（带换人特效），对话完换回洛克人
+        DialogueTakeoverController.Initialize(Log);
         // 【v171】坐椅子存档链路只读诊断（定位「坐椅子无法存档」断点）
         // 【v181】存档归因已单变量收口（与本 mod 无关）；v171/v172 的 1Hz 心跳 Dump 内含
         // AccessTools.TypeByName 全程序集扫描，坐椅后 30s 内每秒造成 40~50ms 主线程卡顿
@@ -413,6 +422,14 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         return st == 3 || st == 4 || st == 5 || st == 6;
     }
 
+    /// <summary>【v186】UI/暂停/改键态门控：GameState 在 Options/暂停菜单时仍是 PLAYING，
+    /// 单靠 InGameplay() 会让菜单里按上下左右触发洛克人动作。统一在此判定。</summary>
+    public static bool MenuBlocksGameplay()
+    {
+        return NativeSettingsMenu.UiInputBlocked()
+            || NativeControlsIntegration.IsListeningForRebind;
+    }
+
     /// <summary>【v59】统一"变回普通 X"口径：清 tuning 里的残留甲 + 同步 ArmorRegistry。</summary>
     private static void ApplyBareX()
     {
@@ -454,6 +471,9 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         // SaveGameDiag.Tick();  // 【v181 停用】见 Install 处说明
         if (!_enabled.Value || !InGameplay()) return;
 
+        // 【v185】对话自动换回大黄蜂（带换人特效）/ 结束换回洛克人
+        DialogueTakeoverController.Tick(_visual);
+
         // 【v58 能量系统】自然回复 / 终甲持续消耗 / 飞行持续消耗（仅游玩态）。
         EnergySystem.Tick(Time.deltaTime);
         // 【v96】Zero 后台回血：Zero 在后台且在关卡内时每隔 interval 回 1 血（阵亡除外）。
@@ -478,8 +498,21 @@ public partial class MegaManXPlugin : BaseUnityPlugin
 
         // 【2026-12-05】判定框数字 8 开关已移到独立 mod（HitboxDebugMod）。
 
-        if (Input.GetKeyDown(_switchKey.Value))
+        // 【v186】菜单/暂停态不响应换人/交还键，并消费掉可能残留的按下沿。
+        bool menuBlocks = MenuBlocksGameplay();
+        if (menuBlocks)
         {
+            NativeControlsIntegration.ConsumeSwitchPressed();
+            NativeControlsIntegration.ConsumeRevertPressed();
+        }
+
+        // 【v182】换人键走原生自定义 PlayerAction（可在 Options → Controls 改键）；
+        // 原生动作尚未就绪时退回 BepInEx SwitchKey 配置。
+        bool switchPressed = !menuBlocks && (NativeControlsIntegration.ConsumeSwitchPressed()
+                          || (!NativeControlsIntegration.NativeReady && Input.GetKeyDown(_switchKey.Value)));
+        if (switchPressed)
+        {
+            DialogueTakeoverController.CancelPending();
             if (_visual == null) return;
             if (!_visual.Takeover)
             {
@@ -518,8 +551,12 @@ public partial class MegaManXPlugin : BaseUnityPlugin
             }
         }
 
-        if (Input.GetKeyDown(_revertKey.Value))
+        // 【v182】交还大黄蜂同样联动原生自定义 PlayerAction。
+        bool revertPressed = !menuBlocks && (NativeControlsIntegration.ConsumeRevertPressed()
+                          || (!NativeControlsIntegration.NativeReady && Input.GetKeyDown(_revertKey.Value)));
+        if (revertPressed)
         {
+            DialogueTakeoverController.CancelPending();
             if (_visual != null) _visual.Takeover = false;
         }
 

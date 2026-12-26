@@ -212,7 +212,9 @@ public static class ModMenuSettings
             AddElem(root, NewTextLabel("MegaMan X / Zero — 伤害与开关"));
             AddElem(root, NewTextButton("伤害设置", () => ShowScreen(BuildDamageScreen())));
             AddElem(root, NewTextButton("功能开关", () => ShowScreen(BuildToggleScreen())));
-            AddElem(root, NewTextButton("能量设置", () => ShowScreen(BuildEnergyScreen())));
+            // 【v185】能量设置仅在秘籍开启时显示；关闭秘籍则隐藏并已回默认。
+            if (TuningConfig.Values.energyCheatUnlocked == 1)
+                AddElem(root, NewTextButton("能量设置", () => ShowScreen(BuildEnergyScreen())));
             AddElem(root, NewTextButton("法术免疫怪处理", () => ShowScreen(BuildAttackTypeScreen())));
             ShowScreen(root);
         });
@@ -273,6 +275,7 @@ public static class ModMenuSettings
         AddToggle(s, "X8血条", () => TuningConfig.Values.x8HudEnabled, x => TuningConfig.Values.x8HudEnabled = x);
         AddToggle(s, "隐藏原生HUD", () => TuningConfig.Values.x8HudHideNative, x => TuningConfig.Values.x8HudHideNative = x);
         AddToggle(s, "双死切回大黄蜂", () => TuningConfig.Values.deathReturnHornetOnBothDown, x => TuningConfig.Values.deathReturnHornetOnBothDown = x);
+        AddToggle(s, "对话自动换回大黄蜂", () => TuningConfig.Values.dialogueAutoRevertHornet, x => TuningConfig.Values.dialogueAutoRevertHornet = x);
         AddToggle(s, "蒸汽只扣血不传送", () => TuningConfig.Values.steamDamageOnlyNoTeleport, x => TuningConfig.Values.steamDamageOnlyNoTeleport = x);
         AddEnergySecretToggle(s);
         return s;
@@ -296,7 +299,7 @@ public static class ModMenuSettings
         AddInt(s, "猎鹰千兆消耗", () => TuningConfig.Values.falconGigaCost, x => TuningConfig.Values.falconGigaCost = x, 0, 99);
         AddInt(s, "忍者千兆消耗", () => TuningConfig.Values.shadowGigaCost, x => TuningConfig.Values.shadowGigaCost = x, 0, 99);
         AddInt(s, "Zero特武消耗", () => TuningConfig.Values.zeroSpecialCost, x => TuningConfig.Values.zeroSpecialCost = x, 0, 99);
-        AddElem(s, NewTextLabel("秘籍: 按 ↑↑↓↓←→←→ 开/关无限能量(可反复切换)"));
+        AddElem(s, NewTextLabel("秘籍: 按 ↑↑↓↓←→←→ 开/关能量设置页显示（关闭即回默认）"));
         return s;
     }
 

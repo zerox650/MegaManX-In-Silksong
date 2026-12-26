@@ -8,27 +8,23 @@ namespace MegaManXInSilksong;
 /// <summary>
 /// 独立战斗输入层（Code Red 式：输入管理器直接响应按键，不寄生宿主状态机）。
 ///
-/// 关键改动：直接用 Unity Input 读攻击键 / C 特殊键，不碰 InControl、不 patch 宿主 DoAttack、
-/// 不依赖 cState.attacking。之前那条路（Harmony 抢时序 + 清输入状态）每一环都可能断。
-///
-/// 【2026-12-04 用户确认】C = 专用特殊攻击键，X 终极甲 天星击 / 其他角色必杀共用；
-/// C 不再作为冲刺键。冲刺唯一来源仍是丝之歌原生 HeroActions.Dash（玩家设置里绑的键）。
-/// 攻击键默认 X（另支持鼠标左键），特殊键默认 C（可在 BepInEx 配置里改）。
-/// 接管/切换键（默认 U / F6）在 MegaManXPlugin。
+/// 【v182 全面原生联动】攻击 / 跳跃 / 上下左右 / 冲刺 / 特殊攻击全部从
+/// InputHandler.UnsafeInstance.inputActions（HeroActions）读取玩家在丝之歌
+/// 设置里绑定的键位（键盘 / 鼠标 / 手柄通用）：Attack=攻击、Jump=跳跃、
+/// Left/Right/Up/Down=方向与上下指令、Dash=冲刺、QuickCast=特殊攻击
+/// （即丝之歌「技能/工具」键；Cast「缚丝」、SuperDash「飞针索」、DreamNail「织忆弦针」不触发特殊攻击）。
+/// 宿主施法/投掷/攻击/冲刺在接管态由 CombatPatches 短路。
+/// 换人 / 交还大黄蜂键由 NativeControlsIntegration 注册为原生可改键动作；
+/// 本类的 AttackKey / SpecialKey / JumpKey 仅作原生输入不可用时的兜底。
 /// </summary>
 public sealed class CombatInput : MonoBehaviour
 {
     private ManualLogSource _log;
     public static CombatInput Instance { get; private set; }
 
+    // 【v182】以下三项仅为原生 inputActions 反射不到时的兜底，正常运行不参与判定。
     public KeyCode AttackKey = KeyCode.X;
-    // 【2026-12-04】C 固定为特殊攻击键：天星击 / 其他角色必杀都走它。
     public KeyCode SpecialKey = KeyCode.C;
-    // 丝之歌默认键位：Z=跳、X=攻击、方向键=移动。
-    // 【2026-12-02 冲刺键位统一】冲刺不再由本 Mod 另造按键（旧版 C 键直读），
-    // 只认丝之歌原生输入 HeroActions.Dash —— 玩家在设置里绑的任意键/手柄都生效。
-    // 【2026-12-04】即使玩家把原生冲刺仍绑在 C，本层也会在 C 按下沿屏蔽冲刺起手，
-    // 让 C 只作为特殊攻击键生效。
     public KeyCode JumpKey = KeyCode.Z;
 
     // ---- 边沿信号（CombatManager / MegaDashController 每帧消费）----
@@ -84,13 +80,6 @@ public sealed class CombatInput : MonoBehaviour
     private bool _prevJumpDown;
     private bool _prevSpecialDown;
 
-    // ---- 【冲刺键位统一】丝之歌原生 HeroActions.Dash 反射缓存 ----
-    // InputHandler.Instance.inputActions.Dash 是 InControl.PlayerAction，其
-    // WasPressed / IsPressed / WasReleased 就是玩家在设置里绑的冲刺键（键盘/手柄通用）。
-    // 用反射而非强类型，避免对 InControl 程序集的编译期依赖，也兼容热重载。
-    private static PropertyInfo _dashIsPressed;
-    private static bool _dashReflectionTried;
-
     public void Initialize(ManualLogSource log, KeyCode attack, KeyCode special,
                            KeyCode jump = KeyCode.Z)
     {
@@ -99,67 +88,9 @@ public sealed class CombatInput : MonoBehaviour
         AttackKey = attack;
         SpecialKey = special;
         JumpKey = jump;
-        _log.LogInfo($"CombatInput initialized. Attack={AttackKey}, Special={SpecialKey}, Jump={JumpKey}, " +
-                     "Dash=<Silksong native HeroActions.Dash; C reserved for special>");
-    }
-
-    /// <summary>
-    /// 从丝之歌原生输入读冲刺三态。返回 false 表示宿主输入结构反射不到（应当不会）。
-    /// 注意：CombatInput.Update 与宿主 InputHandler.Update 的先后顺序不保证，
-    /// 但 InControl 的 WasPressed/WasReleased 在整个帧内稳定，读一次即可。
-    /// </summary>
-    private bool TryReadNativeDash(out bool pressed, out bool held, out bool released)
-    {
-        pressed = held = released = false;
-        try
-        {
-            var ihType = AccessToolsType("InputHandler");
-            if (ihType == null) return false;
-            // Instance 定义在泛型基类 ManagerSingleton<InputHandler> 上；静态成员不继承，
-            // 必须从基类取。沿继承链向上找。
-            PropertyInfo instProp = null;
-            for (var t = ihType; t != null && instProp == null; t = t.BaseType)
-                instProp = t.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static);
-            var inst = instProp?.GetValue(null, null);
-            if (inst == null) return false;
-            var iaField = ihType.GetField("inputActions", BindingFlags.Public | BindingFlags.Instance);
-            var actions = iaField?.GetValue(inst);
-            if (actions == null) return false;
-            var dashField = actions.GetType().GetField("Dash", BindingFlags.Public | BindingFlags.Instance);
-            var dash = dashField?.GetValue(actions);
-            if (dash == null) return false;
-
-            if (!_dashReflectionTried)
-            {
-                _dashReflectionTried = true;
-                var t = dash.GetType();
-                _dashIsPressed = t.GetProperty("IsPressed");
-                _log?.LogInfo($"[DASHkey] native dash source={t.FullName} IsPressed={_dashIsPressed != null}");
-            }
-            if (_dashIsPressed == null) return false;
-
-            held = (bool)_dashIsPressed.GetValue(dash, null);
-            return true;
-        }
-        catch (Exception e)
-        {
-            if (!_dashReflectionTried)
-            {
-                _dashReflectionTried = true;
-                _log?.LogWarning($"[DASHkey] native dash reflection failed: {e.Message}");
-            }
-            return false;
-        }
-    }
-
-    private static Type AccessToolsType(string name)
-    {
-        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-        {
-            var t = asm.GetType(name);
-            if (t != null) return t;
-        }
-        return null;
+        _log.LogInfo($"CombatInput initialized (native-linked). " +
+                     "Attack/Jump/Move/Dash/QuickCast(Skill/Tool) <- Silksong inputActions; " +
+                     $"fallback Attack={AttackKey}, Special={SpecialKey}, Jump={JumpKey}");
     }
 
     /// <summary>
@@ -208,7 +139,11 @@ public sealed class CombatInput : MonoBehaviour
         // 【2026-12-07 主菜单残留根治】非游玩态（主菜单/存档选择/加载）与未接管同样清零：
         // 否则退回主菜单后 U/1~4/攻击等键仍被读取，PlaySwitchIn 等音效照常播，
         // 表现为「洛克人还在后台运行」。清零也避免菜单里残留 latch 回游戏误触发。
-        if (!MegaManXPlugin.InGameplay() || !HeroVisualController.ActiveTakeover)
+        // 【v186】菜单/暂停态门控：Options、暂停菜单、本 mod 设置页、改键捕获期间
+        // 原生 inputActions 仍会随上下左右导航更新，必须在此统一清零，
+        // 否则在菜单页面按方向/技能键时洛克人仍会做动作（下蹲/蓄力/必杀方向）。
+        if (!MegaManXPlugin.InGameplay() || !HeroVisualController.ActiveTakeover
+            || MegaManXPlugin.MenuBlocksGameplay())
         {
             AttackPressed = AttackHeld = AttackReleased = SpecialPressed = false;
             JumpPressed = DashPressed = DashHeld = DashReleased = false;
@@ -228,11 +163,18 @@ public sealed class CombatInput : MonoBehaviour
             return;
         }
 
-        // 【与丝之歌键位一致】攻击同时接受键盘原生攻击键(X) 和 鼠标左键——
-        // 这正是丝之歌玩家习惯的攻击输入。宿主 DoAttack 已被我们短路，
-        // 所以这两个键不会再触发大黄蜂原生攻击，零冲突（与小骑士mod同理）。
-        bool attack = Input.GetKey(AttackKey) || Input.GetMouseButton(0);
-        bool special = Input.GetKeyDown(SpecialKey);
+        // 【v182】攻击/特殊攻击联动丝之歌原生 inputActions：
+        //   Attack             → 攻击（含玩家在设置里绑的鼠标左键/手柄键）
+        //   QuickCast          → 特殊攻击（丝之歌「技能/工具」BUTTON_QCAST；
+        //                        不联动 Cast「缚丝」/ SuperDash「飞针索」/ DreamNail「织忆弦针」）
+        // 宿主 DoAttack / CanCast / CanThrowTool 在接管态已短路，零冲突。
+        var actions = NativeControlsIntegration.Actions;
+        bool attack = actions != null ? actions.Attack.IsPressed
+                                     : (Input.GetKey(AttackKey) || Input.GetMouseButton(0));
+        bool specialHeld = actions != null ? actions.QuickCast.IsPressed
+                                           : Input.GetKey(SpecialKey);
+        bool special = actions != null ? (specialHeld && !_prevSpecialDown)
+                                       : Input.GetKeyDown(SpecialKey);
 
         // 【2026-12-09 v12 天星击全程屏蔽外部输入】用户要求：终极甲天星击从触发到结束
         // 不接受任何外部输入。根因：乱点攻击会在天星击期间装射击帧/炮口特效/蓄力光球/
@@ -339,17 +281,15 @@ public sealed class CombatInput : MonoBehaviour
             }
         }
 
-        // 唯一冲刺输入源：丝之歌原生 HeroActions.Dash（反射读，跟随玩家改键/手柄）。
+        // 唯一冲刺输入源：丝之歌原生 HeroActions.Dash（强类型直读 IsPressed，
+        // 无每帧反射/TypeByName 扫描，跟随玩家改键/手柄）。
         // 边沿由本类自己对 IsPressed 取上升/下降沿（不依赖 InControl 的 WasPressed，
         // 避免与宿主 InputHandler.Update 的执行先后导致边沿滞后/丢失）。
-        // 反射失败时保持 false —— 宁可不冲，也不要退回 C 键搞两套。
-        // 【2026-12-04 用户强调：丝之歌 C 键本来就有功能（冲刺），必须彻底屏蔽】
         // 宿主侧由 Patch_SuppressVanillaDashPressed 短路 HeroDashPressed 输入入口；
-        // 本层在 C 按住期间把 Dash 三态全部屏蔽，只保留 _prevDash 跟踪原生状态，
-        // 避免 C 松开瞬间产生幽灵 DashPressed。玩家把冲刺改绑别的键仍不受影响。
-        bool nativeOk = TryReadNativeDash(out _, out bool dashHeld, out _);
-        bool dash = nativeOk && dashHeld;
-        bool dashBlocked = Input.GetKey(SpecialKey);   // C = 专用特殊键
+        // 按着特殊攻击（技能/工具键）期间屏蔽冲刺起手，避免同时触发两套动作。
+        bool nativeOk = actions != null;
+        bool dash = nativeOk && actions.Dash.IsPressed;
+        bool dashBlocked = specialHeld;
         bool dashEdge = dash && !_prevDash;
         // 【v32 用户定案】影甲禁用空中冲刺：开关开启且影甲外观且人在空中时，
         // 空中 dash 上升沿直接不锁存（地面冲刺照常）。开关默认关闭(0)=允许空冲。
@@ -371,31 +311,34 @@ public sealed class CombatInput : MonoBehaviour
         }
         else if (dashEdge && dashBlocked)
         {
-            _log?.LogDebug("[DASHkey] dash edge BLOCKED by SpecialKey(C)");
-            LogKey("DASH", "BLOCKED", "byC=1");
+            _log?.LogDebug("[DASHkey] dash edge BLOCKED by special (QuickCast/Skill+Tool)");
+            LogKey("DASH", "BLOCKED", "bySpecial=1");
         }
         DashPressed = _dashPressedLatch;              // 持续到消费方读取
         DashHeld = dash && !dashBlocked;
         DashReleased = !dash && _prevDash;
         _prevDash = dash;
 
-        bool jumpDown = Input.GetKeyDown(JumpKey) || Input.GetKeyDown(KeyCode.Space);
+        bool jumpHeld = actions != null ? actions.Jump.IsPressed
+                                        : (Input.GetKey(JumpKey) || Input.GetKey(KeyCode.Space));
+        bool jumpDown = jumpHeld && !_prevJumpDown;
         JumpPressed = jumpDown;
-        HorizontalInput = (Input.GetKey(KeyCode.RightArrow) ? 1f : 0f)
-                        - (Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
-        // 源码 dirY = Input.get_action_strength("ui_down") - get_action_strength("ui_up")，
-        // 正值=按下、负值=按上。丝之歌方向键：DownArrow / UpArrow。
-        VerticalInput = (Input.GetKey(KeyCode.DownArrow) ? 1f : 0f)
-                      - (Input.GetKey(KeyCode.UpArrow) ? 1f : 0f);
+        HorizontalInput = actions != null
+            ? (actions.Right.IsPressed ? 1f : 0f) - (actions.Left.IsPressed ? 1f : 0f)
+            : (Input.GetKey(KeyCode.RightArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
+        // 源码 dirY = down - up，正值=按下、负值=按上；统一走原生 Up/Down（含手柄十字键与摇杆）。
+        VerticalInput = actions != null
+            ? (actions.Down.IsPressed ? 1f : 0f) - (actions.Up.IsPressed ? 1f : 0f)
+            : (Input.GetKey(KeyCode.DownArrow) ? 1f : 0f) - (Input.GetKey(KeyCode.UpArrow) ? 1f : 0f);
 
         // ---- [KEY] 按键边沿打点（只在按下/松开/换向瞬间打，不刷屏）----
         if (dashEdge == false && !dash && _prevDash) LogKey("DASH", "UP", "nativeHeld=false");
-        if (jumpDown && !_prevJumpDown) LogKey("JUMP", "DOWN");
-        if (!jumpDown && _prevJumpDown) LogKey("JUMP", "UP");
-        _prevJumpDown = jumpDown;
-        if (special && !_prevSpecialDown) LogKey("C", "DOWN", "special");
-        if (!special && _prevSpecialDown) LogKey("C", "UP");
-        _prevSpecialDown = special;
+        if (jumpDown) LogKey("JUMP", "DOWN");
+        if (!jumpHeld && _prevJumpDown) LogKey("JUMP", "UP");
+        _prevJumpDown = jumpHeld;
+        if (special) LogKey("SPEC", "DOWN", "QuickCast(Skill/Tool)");
+        if (!specialHeld && _prevSpecialDown) LogKey("SPEC", "UP");
+        _prevSpecialDown = specialHeld;
         int hSign = HorizontalInput > 0.5f ? 1 : HorizontalInput < -0.5f ? -1 : 0;
         if (hSign != _prevHorizSign)
         {

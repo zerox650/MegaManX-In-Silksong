@@ -8,6 +8,7 @@ using BepInEx;
 using BepInEx.Logging;
 using GlobalEnums;
 using HarmonyLib;
+using InControl;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -35,7 +36,7 @@ public static class NativeSettingsMenu
     private static GameObject _rowTemplate;
     private static Transform _canvas;
 
-    private enum Page { Root, Damage, Toggle, Energy, AttackType, Uppercut }
+    private enum Page { Root, Damage, Toggle, Energy, AttackType, Uppercut, Keybindings }
 
     private static readonly Stack<Page> _stack = new Stack<Page>();
     private static readonly Dictionary<Page, MenuScreen> _screens = new Dictionary<Page, MenuScreen>();
@@ -51,6 +52,13 @@ public static class NativeSettingsMenu
 
     /// <summary>【v170】切页/返回协程进行中：禁止栈清理与返回键重入。</summary>
     private static int _transitionBusy;
+
+    // 【v184】独立「键位设置」页的按键捕获状态：-1=未捕获，0=换人键，1=交还大黄蜂键
+    private static int _capturingKey = -1;
+    private static MenuButton _switchKeyButton;
+    private static MenuButton _revertKeyButton;
+
+    public static bool IsCapturingKey => _capturingKey >= 0;
 
     /// <summary>外部（UIGoBack patch）用来判断是否由本类接管返回键。</summary>
     public static bool IsOpen => _stack.Count > 0;
@@ -102,6 +110,104 @@ public static class NativeSettingsMenu
         TryInject(UIManager.instance);
     }
 
+    /// <summary>【v186】原生菜单关闭钩子：ESC 退出 Options 走 UIClosePauseMenu / DisableScreens，
+    /// 不经过 UIGoBack，必须事件驱动强制清理本 mod 自建页面与返回栈。</summary>
+    public static void Install(Harmony harmony, ManualLogSource log)
+    {
+        if (log != null) _log = log;
+        try { harmony.PatchAll(typeof(NativeSettingsDisableScreensPatch)); }
+        catch (Exception e) { _log?.LogWarning($"[NativeSettings] DisableScreens patch failed: {e.Message}"); }
+        try { harmony.PatchAll(typeof(NativeSettingsUIClosePatch)); }
+        catch (Exception e) { _log?.LogWarning($"[NativeSettings] UIClosePauseMenu patch failed: {e.Message}"); }
+    }
+
+    /// <summary>启动时一次性缓存 UIManager 上全部原生 MenuScreen 字段，热路径只读缓存 FieldInfo。</summary>
+    private static FieldInfo[] _nativeMenuFields;
+    private static float _transitionSince;
+    private static int _blockedFrame = -1;
+    private static bool _blockedCache;
+
+    /// <summary>【v186】菜单/暂停态门控：Options、暂停菜单、本 mod 设置页、改键捕获期间
+    /// 一律屏蔽洛克人战斗/换人输入，避免菜单里按上下左右时人物还有动作。
+    /// 每帧只计算一次并缓存，热路径无重复反射遍历。</summary>
+    public static bool UiInputBlocked()
+    {
+        if (_stack.Count > 0 || _capturingKey >= 0) return true;
+        if (_blockedFrame == Time.frameCount) return _blockedCache;
+        _blockedFrame = Time.frameCount;
+        bool blocked = false;
+        try
+        {
+            var ui = UIManager.instance;
+            if (ui != null)
+            {
+                if (ui.isFadingMenu) blocked = true;
+                else if (ui.uiState != UIState.PLAYING) blocked = true;
+            }
+        }
+        catch { }
+        // 注意：对话/换人时停时 timeScale 也会是 0，不能用 timeScale 判菜单，
+        // 否则会误屏蔽对话自动换回与正常游玩输入。
+        if (!blocked) blocked = AnyNativeMenuVisible();
+        _blockedCache = blocked;
+        return blocked;
+    }
+
+    private static bool AnyNativeMenuVisible()
+    {
+        try
+        {
+            var ui = UIManager.instance;
+            if (ui == null) return false;
+            if (_nativeMenuFields == null)
+            {
+                _nativeMenuFields = typeof(UIManager)
+                    .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                    .Where(f => f.FieldType == typeof(MenuScreen)).ToArray();
+            }
+            foreach (var f in _nativeMenuFields)
+            {
+                var screen = f.GetValue(ui) as MenuScreen;
+                if (screen != null && screen.gameObject != null && screen.gameObject.activeInHierarchy)
+                    return true;
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    /// <summary>【v186】强制收口：隐藏并销毁全部自建设置页，清空栈与输入锁。
+    /// 用于原生菜单已关闭但 ESC 未走 UIGoBack 的路径，防止页面残留与返回键被永久劫持。</summary>
+    public static void ForceCloseAll(string reason, bool releaseInputLock = true)
+    {
+        CancelCapture();
+        int depth = _stack.Count + _screens.Count;
+        if (depth == 0)
+        {
+            _transitionBusy = 0;
+            if (releaseInputLock) ReleaseFadeLock(UIManager.instance);
+            return;
+        }
+        try
+        {
+            foreach (var kv in _screens)
+            {
+                if (kv.Value != null && kv.Value.gameObject != null)
+                {
+                    kv.Value.gameObject.SetActive(false);
+                    UnityEngine.Object.Destroy(kv.Value.gameObject);
+                }
+            }
+        }
+        catch { }
+        _screens.Clear();
+        _stack.Clear();
+        _transitionBusy = 0;
+        _baseScreen = null;
+        if (releaseInputLock) ReleaseFadeLock(UIManager.instance);
+        _log?.LogInfo($"[NativeSettings] 强制清理设置页 reason={reason} depth={depth}");
+    }
+
     private static float _firstTickRealtime = -1f;
 
     private static float _lastEntryCheck;
@@ -109,6 +215,8 @@ public static class NativeSettingsMenu
     /// <summary>主插件 Update 每帧调用：兼容热重载时 UIManager.Awake 已经发生过的情况。</summary>
     public static void Tick()
     {
+        // 【v184】改键捕获期间优先扫描输入，不走菜单入口自检
+        if (_capturingKey >= 0) { PollKeyCapture(); return; }
         if (!_injected)
         {
             if (_firstTickRealtime < 0f) _firstTickRealtime = Time.realtimeSinceStartup;
@@ -119,6 +227,22 @@ public static class NativeSettingsMenu
                 _modMenuInstalledCache = false;
             TryInject(UIManager.instance);
             return;
+        }
+        // 【v186】过渡协程超时兜底：对话/换人/场景切换打断 StartCoroutine 时，
+        // isFadingMenu 与 _transitionBusy 可能永不释放，导致 ESC 被吞、菜单卡死。
+        if (_transitionBusy > 0 && Time.unscaledTime - _transitionSince > 5f)
+        {
+            _log?.LogWarning("[NativeSettings] 过渡超时，强制释放淡入锁与返回栈锁");
+            _transitionBusy = 0;
+            ReleaseFadeLock(UIManager.instance);
+        }
+        // 【v186】ESC 退出 Options 时若当前设置页已被原生 DisableScreens 隐藏，
+        // 说明玩家已经离开菜单，立即清栈销毁，杜绝画面残留与 UIGoBack 劫持。
+        if (_transitionBusy == 0 && _stack.Count > 0)
+        {
+            var cur = _screens.TryGetValue(_stack.Peek(), out var cs) ? cs : null;
+            if (cur == null || cur.gameObject == null || !cur.gameObject.activeInHierarchy)
+                ForceCloseAll("当前设置页已隐藏");
         }
         // 【v151/v170】设置页栈残留清理：用户从设置页直接退回主菜单/读档/切场景时
         // TransitionBack 协程可能没跑完，_stack 永久非空 → UIGoBack 被永久劫持，
@@ -142,6 +266,90 @@ public static class NativeSettingsMenu
         if (Time.realtimeSinceStartup - _lastEntryCheck < 1.0f) return;
         _lastEntryCheck = Time.realtimeSinceStartup;
         EnsureOptionsEntry(UIManager.instance);
+    }
+
+    // =========================================================================
+    // 【v184】独立菜单「键位设置」：换人 / 交还键的按键捕获
+    // =========================================================================
+    private static readonly InputControlType[] GamepadCapturable =
+    {
+        InputControlType.Button0, InputControlType.Button1, InputControlType.Button2, InputControlType.Button3,
+        InputControlType.LeftBumper, InputControlType.RightBumper,
+        InputControlType.LeftTrigger, InputControlType.RightTrigger,
+        InputControlType.DPadUp, InputControlType.DPadDown, InputControlType.DPadLeft, InputControlType.DPadRight,
+    };
+
+    private static void BeginCapture(int which)
+    {
+        _capturingKey = which;
+        SetMenuButtonLabel(which == 0 ? _switchKeyButton : _revertKeyButton, "请按新按键... (Esc 取消)");
+        _log?.LogInfo($"[NativeSettings] key capture start which={(which == 0 ? "switch" : "revert")}");
+    }
+
+    private static void CancelCapture()
+    {
+        if (_capturingKey < 0) return;
+        _capturingKey = -1;
+        RefreshKeyLabels();
+    }
+
+    private static void RefreshKeyLabels()
+    {
+        SetMenuButtonLabel(_switchKeyButton,
+            "换人 / 切换 X↔Zero : " + NativeControlsIntegration.GetKeyDisplay(true));
+        SetMenuButtonLabel(_revertKeyButton,
+            "交还大黄蜂 : " + NativeControlsIntegration.GetKeyDisplay(false));
+    }
+
+    private static void SetMenuButtonLabel(MenuButton mb, string label)
+    {
+        if (mb == null || mb.transform == null) return;
+        var t = mb.transform.Find("Menu Button Text");
+        if (t == null) return;
+        foreach (var txt in t.GetComponents<Text>()) txt.text = label;
+    }
+
+    private static void PollKeyCapture()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape)) { CancelCapture(); return; }
+
+        bool mouseDown = Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2);
+        if (!Input.anyKeyDown && !mouseDown)
+        {
+            var dev = InControl.InputManager.ActiveDevice;
+            if (dev != null)
+            {
+                for (int i = 0; i < GamepadCapturable.Length; i++)
+                {
+                    var ctrl = dev.GetControl(GamepadCapturable[i]);
+                    if (ctrl != null && ctrl.WasPressed)
+                    {
+                        NativeControlsIntegration.Rebind(_capturingKey == 0, GamepadCapturable[i].ToString(), true);
+                        _capturingKey = -1;
+                        RefreshKeyLabels();
+                        return;
+                    }
+                }
+            }
+            return;
+        }
+
+        string val = null;
+        if (Input.GetMouseButtonDown(0)) val = "Mouse0";
+        else if (Input.GetMouseButtonDown(1)) val = "Mouse1";
+        else if (Input.GetMouseButtonDown(2)) val = "Mouse2";
+        else
+        {
+            foreach (KeyCode k in Enum.GetValues(typeof(KeyCode)))
+            {
+                if (k == KeyCode.None || k == KeyCode.Escape) continue;
+                if (Input.GetKeyDown(k)) { val = k.ToString(); break; }
+            }
+        }
+        if (val == null) return;
+        NativeControlsIntegration.Rebind(_capturingKey == 0, val, false);
+        _capturingKey = -1;
+        RefreshKeyLabels();
     }
 
     private const string EntryButtonName = "MegaManX 设置";
@@ -555,10 +763,10 @@ public static class NativeSettingsMenu
         return screen;
     }
 
-    private static void AddButtonRow(Transform content, string label, Action onClick,
+    private static MenuButton AddButtonRow(Transform content, string label, Action onClick,
         List<Selectable> selectables)
     {
-        CreateButton(content, label, onClick, selectables);
+        return CreateButton(content, label, onClick, selectables);
     }
 
     /// <summary>对齐 ModMenu 的行样式：去掉手柄字体缩放组件、改写模板残留的说明文本。</summary>
@@ -715,9 +923,12 @@ public static class NativeSettingsMenu
                 var rootContent = rootScreen.transform.Find("Content/Viewport/ScrollContent");
                 AddButtonRow(rootContent, "伤害设置", () => Open(Page.Damage), root);
                 AddButtonRow(rootContent, "功能开关", () => Open(Page.Toggle), root);
-                AddButtonRow(rootContent, "能量设置", () => Open(Page.Energy), root);
+                // 【v185】能量设置仅在秘籍开启时显示；关闭秘籍则隐藏本项并已回默认。
+                if (TuningConfig.Values.energyCheatUnlocked == 1)
+                    AddButtonRow(rootContent, "能量设置", () => Open(Page.Energy), root);
                 AddButtonRow(rootContent, "升龙设置", () => Open(Page.Uppercut), root);
                 AddButtonRow(rootContent, "法术免疫怪处理", () => Open(Page.AttackType), root);
+                AddButtonRow(rootContent, "键位设置", () => Open(Page.Keybindings), root);
                 RefreshEntries(rootScreen, root);
                 return rootScreen;
 
@@ -789,6 +1000,7 @@ public static class NativeSettingsMenu
                 AddToggleRow(tc, "X8血条", () => TuningConfig.Values.x8HudEnabled, x => TuningConfig.Values.x8HudEnabled = x, tg);
                 AddToggleRow(tc, "隐藏原生HUD", () => TuningConfig.Values.x8HudHideNative, x => TuningConfig.Values.x8HudHideNative = x, tg);
                 AddToggleRow(tc, "双死切回大黄蜂", () => TuningConfig.Values.deathReturnHornetOnBothDown, x => TuningConfig.Values.deathReturnHornetOnBothDown = x, tg);
+                AddToggleRow(tc, "对话自动换回大黄蜂", () => TuningConfig.Values.dialogueAutoRevertHornet, x => TuningConfig.Values.dialogueAutoRevertHornet = x, tg);
                 AddToggleRow(tc, "蒸汽只扣血不传送", () => TuningConfig.Values.steamDamageOnlyNoTeleport, x => TuningConfig.Values.steamDamageOnlyNoTeleport = x, tg);
                 if (TuningConfig.Values.energyCheatUnlocked == 1)
                 {
@@ -818,7 +1030,7 @@ public static class NativeSettingsMenu
                 AddIntRow(ec, "猎鹰千兆消耗", () => TuningConfig.Values.falconGigaCost, x => TuningConfig.Values.falconGigaCost = x, 0, 99, en);
                 AddIntRow(ec, "忍者千兆消耗", () => TuningConfig.Values.shadowGigaCost, x => TuningConfig.Values.shadowGigaCost = x, 0, 99, en);
                 AddIntRow(ec, "Zero特武消耗", () => TuningConfig.Values.zeroSpecialCost, x => TuningConfig.Values.zeroSpecialCost = x, 0, 99, en);
-                AddLabelRow(ec, "秘籍: 按 ↑↑↓↓←→←→ 开/关无限能量");
+                AddLabelRow(ec, "秘籍: 按 ↑↑↓↓←→←→ 开/关本页显示（关闭即回默认）");
                 RefreshEntries(enScreen, en);
                 return enScreen;
 
@@ -842,6 +1054,24 @@ public static class NativeSettingsMenu
                 AddLabelRow(ucc, "选择后固定生效，无需重开游戏");
                 RefreshEntries(ucScreen, uc);
                 return ucScreen;
+
+            case Page.Keybindings:
+                title = "键位设置";
+                var kb = new List<Selectable>();
+                var kbScreen = BuildScreen(page, title, kb);
+                var kc = kbScreen.transform.Find("Content/Viewport/ScrollContent");
+                _switchKeyButton = AddButtonRow(kc, "", () => BeginCapture(0), kb);
+                _revertKeyButton = AddButtonRow(kc, "", () => BeginCapture(1), kb);
+                AddButtonRow(kc, "恢复默认键位 (U / F6)", () =>
+                {
+                    NativeControlsIntegration.ResetKeybindings();
+                    RefreshKeyLabels();
+                }, kb);
+                AddLabelRow(kc, "点击上方条目后按新键绑定；Esc 取消");
+                AddLabelRow(kc, "支持键盘/鼠标/手柄按键；攻击/跳跃/移动/冲刺/技能工具走丝之歌原生设置");
+                RefreshKeyLabels();
+                RefreshEntries(kbScreen, kb);
+                return kbScreen;
 
             default:
                 title = "法术免疫怪处理";
@@ -917,6 +1147,7 @@ public static class NativeSettingsMenu
 
     private static void Open(Page page)
     {
+        CancelCapture();
         var ui = UIManager.instance;
         if (ui == null) return;
         bool fromBase = _stack.Count == 0;
@@ -934,12 +1165,14 @@ public static class NativeSettingsMenu
         _screens[page] = screen;
         _stack.Push(page);
         _transitionBusy++;
+        _transitionSince = Time.unscaledTime;
         try { ui.StartCoroutine(Transition(ui, from, screen, fromBase)); }
         catch { _transitionBusy = Mathf.Max(0, _transitionBusy - 1); ReleaseFadeLock(ui); }
     }
 
     public static void Back()
     {
+        CancelCapture();
         // 【v170】返回协程进行中禁止重入；避免连续按返回把父页提前弹空。
         if (_stack.Count == 0 || _transitionBusy > 0) return;
         var ui = UIManager.instance;
@@ -957,6 +1190,7 @@ public static class NativeSettingsMenu
         _log?.LogInfo($"[NativeSettings] back from={from.name} to={(to != null ? to.name : "null")} " +
                       $"toBase={toBase} depth={_stack.Count}");
         _transitionBusy++;
+        _transitionSince = Time.unscaledTime;
         try { ui.StartCoroutine(TransitionBack(ui, from, to, toBase)); }
         catch { _transitionBusy = Mathf.Max(0, _transitionBusy - 1); ReleaseFadeLock(ui); }
     }
@@ -1274,5 +1508,26 @@ internal static class NativeSettingsAwakePatch
     private static void Postfix(UIManager __instance)
     {
         NativeSettingsMenu.Initialize(null);
+    }
+}
+
+/// <summary>【v186】原生 SetState(PLAYING/INACTIVE/...) 调用 DisableScreens 时，
+/// 立即销毁本 mod 自建设置页并清栈：ESC 退出 Options 不经过 UIGoBack。</summary>
+[HarmonyPatch(typeof(UIManager), "DisableScreens")]
+internal static class NativeSettingsDisableScreensPatch
+{
+    private static void Postfix()
+    {
+        NativeSettingsMenu.ForceCloseAll("DisableScreens", releaseInputLock: false);
+    }
+}
+
+/// <summary>【v186】UIClosePauseMenu 兜底：暂停菜单关闭回游戏时同样清理。</summary>
+[HarmonyPatch(typeof(UIManager), "UIClosePauseMenu")]
+internal static class NativeSettingsUIClosePatch
+{
+    private static void Postfix()
+    {
+        NativeSettingsMenu.ForceCloseAll("UIClosePauseMenu", releaseInputLock: false);
     }
 }

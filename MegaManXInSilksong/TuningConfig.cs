@@ -228,16 +228,16 @@ namespace MegaManXInSilksong
         //   火灼烧每tick = uppercutFireDotTickDamage（独立固定值）
         //   电击每tick   = uppercutElectricDotTickDamage（独立固定值）
         // 想调伤害直接改对应固定值即可。旧 json 里的倍率键会被忽略。
-        [Tooltip("火升龙灼烧DoT开关：1=命中点燃，0=关闭(默认，属性升龙已关闭)")]
-        public int uppercutFireDotEnabled = 0;
+        [Tooltip("【v185】火升龙灼烧DoT开关：1=命中点燃(默认)，0=关闭")]
+        public int uppercutFireDotEnabled = 1;
         [Tooltip("【v126】火升龙灼烧tick次数。v125=3 → v126=4（伤害更高但间隔更短）。默认4")]
         public int uppercutFireDotTicks = 4;
         [Tooltip("【v128】火升龙灼烧每tick伤害：独立固定值，与光剑伤害/骨钉/倍率无关。默认12")]
         public int uppercutFireDotTickDamage = 12;
         [Tooltip("【v126】火升龙灼烧每tick间隔秒数。v125=0.5 → v126=0.25。默认0.25")]
         public float uppercutFireDotInterval = 0.25f;
-        [Tooltip("电升龙电击DoT开关：1=命中附加电击，0=关闭(默认，属性升龙已关闭)")]
-        public int uppercutElectricDotEnabled = 0;
+        [Tooltip("【v185】电升龙电击DoT开关：1=命中附加电击(默认)，0=关闭")]
+        public int uppercutElectricDotEnabled = 1;
         [Tooltip("【v126】电升龙电击tick次数。v125=2 → v126=3。默认3")]
         public int uppercutElectricDotTicks = 3;
         [Tooltip("【v126】电升龙电击每tick伤害。v125=5 → v126=12。默认12")]
@@ -261,6 +261,8 @@ namespace MegaManXInSilksong
         public float xHurtScalePunchSeconds = 0.14f;
         [Tooltip("X和Zero都阵亡时切回大黄蜂并恢复接管前血量。1=开启(默认) 0=关闭(播放X/Zero阵亡动画后走原生死亡回存档点)")]
         public int deathReturnHornetOnBothDown = 1;
+        [Tooltip("【v185】触发对话时自动换回大黄蜂（带换人特效），对话结束后换回洛克人。1=开启(默认) 0=关闭")]
+        public int dialogueAutoRevertHornet = 1;
 
         // ===== 【v86】Zero 光剑拼刀 / 远程弹反弹-消除（复刻丝之歌 clash）=====
         [Tooltip("【v86】Zero 光剑拼刀(怪物攻击与剑判定碰一起触发,对齐丝之歌clash)。1=开启(默认) 0=关闭")]
@@ -1337,6 +1339,8 @@ namespace MegaManXInSilksong
                     loaded.deathRelayEnabled = 1;
                 if (rawJson.IndexOf("deathReturnHornetOnBothDown", System.StringComparison.Ordinal) < 0)
                     loaded.deathReturnHornetOnBothDown = 1;
+                if (rawJson.IndexOf("dialogueAutoRevertHornet", System.StringComparison.Ordinal) < 0)
+                    loaded.dialogueAutoRevertHornet = 1;
                 // 终极甲两个开关默认 0（关闭）；旧 JSON 缺键时 JsonUtility 已填 0，正好符合默认，
                 // 无需补值。用户显式写 1 才开启。
                 // 【1~4 外观键兼容】旧 JSON 没有 xArmorVisual 时，沿用 ultimateArmorVisual：
@@ -1536,8 +1540,8 @@ namespace MegaManXInSilksong
                 // 【v128】属性升龙 DoT：三套伤害独立固定值，无任何倍率。旧 json 里的 *Mul 键一律忽略。
                 // 火灼烧每tick 默认 12（独立固定值，与光剑伤害/骨钉无关）。
                 if (rawJson.IndexOf("uppercutFireDotEnabled", System.StringComparison.Ordinal) < 0)
-                    loaded.uppercutFireDotEnabled = 0;
-                if (loaded.uppercutFireDotEnabled < 0 || loaded.uppercutFireDotEnabled > 1) loaded.uppercutFireDotEnabled = 0;
+                    loaded.uppercutFireDotEnabled = 1;
+                if (loaded.uppercutFireDotEnabled < 0 || loaded.uppercutFireDotEnabled > 1) loaded.uppercutFireDotEnabled = 1;
                 if (rawJson.IndexOf("uppercutFireDotTicks", System.StringComparison.Ordinal) < 0)
                     loaded.uppercutFireDotTicks = 4;
                 if (loaded.uppercutFireDotTicks < 0 || loaded.uppercutFireDotTicks > 20) loaded.uppercutFireDotTicks = 4;
@@ -1548,8 +1552,8 @@ namespace MegaManXInSilksong
                     loaded.uppercutFireDotInterval = 0.25f;
                 if (loaded.uppercutFireDotInterval < 0.05f || loaded.uppercutFireDotInterval > 3f) loaded.uppercutFireDotInterval = 0.25f;
                 if (rawJson.IndexOf("uppercutElectricDotEnabled", System.StringComparison.Ordinal) < 0)
-                    loaded.uppercutElectricDotEnabled = 0;
-                if (loaded.uppercutElectricDotEnabled < 0 || loaded.uppercutElectricDotEnabled > 1) loaded.uppercutElectricDotEnabled = 0;
+                    loaded.uppercutElectricDotEnabled = 1;
+                if (loaded.uppercutElectricDotEnabled < 0 || loaded.uppercutElectricDotEnabled > 1) loaded.uppercutElectricDotEnabled = 1;
                 if (rawJson.IndexOf("uppercutElectricDotTicks", System.StringComparison.Ordinal) < 0)
                     loaded.uppercutElectricDotTicks = 3;
                 if (loaded.uppercutElectricDotTicks < 0 || loaded.uppercutElectricDotTicks > 20) loaded.uppercutElectricDotTicks = 3;
@@ -1874,6 +1878,7 @@ namespace MegaManXInSilksong
                 if (loaded.harpoonZiplineFps <= 0f) loaded.harpoonZiplineFps = 12f;
                 // 秘籍解锁/无限开关默认 0（缺键 JsonUtility 已填 0，符合默认）。
                 Values = loaded;
+                ApplyEnergyCheatGate();
                 _lastWrite = new FileInfo(_path).LastWriteTimeUtc;
                 LoadedFromFile = true;
                 if (!silent) _log?.LogInfo($"[Tuning] 已热重载: {_path}");
@@ -1908,6 +1913,34 @@ namespace MegaManXInSilksong
                 // 写失败不影响内存切换，只记录警告
                 _log?.LogWarning($"[Tuning] 无法保存 X armor visual: {e.Message}");
             }
+        }
+
+        /// <summary>
+        /// 【v185】秘籍门禁：秘籍关闭（energyCheatUnlocked==0）时，
+        /// 所有能量设置旋钮强制回到代码默认值，且「能量设置」页在菜单中隐藏。
+        /// 仅关闭「无限能量」开关（秘籍仍开）不会触发本门禁。
+        /// </summary>
+        public static void ApplyEnergyCheatGate()
+        {
+            if (Values == null || Values.energyCheatUnlocked != 0) return;
+            var d = new TuningValues();
+            Values.energyMax = d.energyMax;
+            Values.energyStart = d.energyStart;
+            Values.energyRegenCap = d.energyRegenCap;
+            Values.energyRegenPerSec = d.energyRegenPerSec;
+            Values.hitEnergyGain = d.hitEnergyGain;
+            Values.ultimateHitGain = d.ultimateHitGain;
+            Values.armorSwitchCost = d.armorSwitchCost;
+            Values.ultimateSwitchCost = d.ultimateSwitchCost;
+            Values.ultimateUnlockEnergy = d.ultimateUnlockEnergy;
+            Values.ultimateDrainPerSec = d.ultimateDrainPerSec;
+            Values.falconFlightDrainPerSec = d.falconFlightDrainPerSec;
+            Values.falconShieldHitCost = d.falconShieldHitCost;
+            Values.falconGigaCost = d.falconGigaCost;
+            Values.shadowGigaCost = d.shadowGigaCost;
+            Values.zeroSpecialCost = d.zeroSpecialCost;
+            Values.bareXNovaCost = d.bareXNovaCost;
+            Values.energyInfinite = 0;
         }
 
         /// <summary>
