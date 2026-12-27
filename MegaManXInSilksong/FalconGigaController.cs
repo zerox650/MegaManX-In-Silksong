@@ -32,6 +32,8 @@ public sealed class FalconGigaController : MonoBehaviour
     private int _fixedFrames;
     private float _timer;
     private float _spearWaveTimer;
+    private bool _sfxPending;     // 【v201】千兆音效按「波峰对齐释放」倒计时后再播
+    private float _sfxDelayTimer;
     private bool _released;   // 【v18】蓄力两帧循环结束、开始释放针雨
     private int _waveIndex;   // 【v18】分道扫描波次
 
@@ -96,8 +98,18 @@ public sealed class FalconGigaController : MonoBehaviour
 
         ApplyInvulnerability();
         try { _hero.SetTakeNoDamage(); _takeNoDamageOn = true; } catch { }
+        // 【v201 用户定案】把音效最高点（X5 NEW-26 的 10ms RMS 峰值≈0.30s）精确对齐
+        // 「开始释放」时刻（charge≈0.80s）：播放起点 = charge - peak + 手动微调帧。
+        // 这样前段爬升仍贴合蓄力尾段，波峰恰好落在释放/针雨发动那一帧，且与帧率无关。
+        float total0 = Mathf.Max(0.1f, cfg.falconGigaDuration);
+        float charge0 = Mathf.Min(total0 - 0.1f, Mathf.Max(0.05f, cfg.falconGigaChargeSeconds));
+        float peak = AudioManager.ClipPeakOffsetSeconds(AudioManager.FalconGiga);
+        _sfxDelayTimer = Mathf.Max(0f, charge0 - peak
+                                      + Mathf.Max(0, cfg.falconGigaSfxDelayFrames) / 60f);
+        _sfxPending = true;
         _log?.LogInfo($"[FALCON-GIGA] trigger air={_airAtTrigger} dir={(facing >= 0 ? 1 : -1)} " +
-                      $"charge={cfg.falconGigaChargeSeconds:0.00}");
+                      $"charge={charge0:0.00} sfx={AudioManager.FalconGiga} peak={peak:0.000} " +
+                      $"sfxDelay={_sfxDelayTimer:0.000}s");
         return true;
     }
 
@@ -140,6 +152,18 @@ public sealed class FalconGigaController : MonoBehaviour
         if (_hero == null) _hero = HeroController.instance;
         if (_hero == null) { Cancel(); return; }
         _timer += Time.deltaTime;
+        // 【v201】按时间倒计时播千兆音效，使响度峰值与 Release() 同帧。
+        if (_sfxPending)
+        {
+            _sfxDelayTimer -= Time.deltaTime;
+            if (_sfxDelayTimer <= 0f)
+            {
+                _sfxPending = false;
+                AudioManager.StopLoop();
+                AudioManager.Play(AudioManager.FalconGiga, 1f);
+                _log?.LogInfo($"[FALCON-GIGA] sfx fired t={_timer:0.000} sfx={AudioManager.FalconGiga}");
+            }
+        }
         var cfg = TuningConfig.Values;
         float total = Mathf.Max(0.1f, cfg.falconGigaDuration);
         float charge = Mathf.Min(total - 0.1f, Mathf.Max(0.05f, cfg.falconGigaChargeSeconds));
@@ -253,6 +277,7 @@ public sealed class FalconGigaController : MonoBehaviour
         _active = false;
         _timer = 0f;
         _fixedFrames = 0;
+        _sfxPending = false;
         _released = false;
         _waveIndex = 0;
 

@@ -212,10 +212,16 @@ public static class ModMenuSettings
             AddElem(root, NewTextLabel("MegaMan X / Zero — 伤害与开关"));
             AddElem(root, NewTextButton("伤害设置", () => ShowScreen(BuildDamageScreen())));
             AddElem(root, NewTextButton("功能开关", () => ShowScreen(BuildToggleScreen())));
+            AddElem(root, NewTextButton("高速移动", () => ShowScreen(BuildHighSpeedScreen())));
             // 【v185】能量设置仅在秘籍开启时显示；关闭秘籍则隐藏并已回默认。
             if (TuningConfig.Values.energyCheatUnlocked == 1)
                 AddElem(root, NewTextButton("能量设置", () => ShowScreen(BuildEnergyScreen())));
             AddElem(root, NewTextButton("法术免疫怪处理", () => ShowScreen(BuildAttackTypeScreen())));
+            // 【v205/v1.0.4】与 NativeSettingsMenu 同步：人物视觉大小（默认100%，实时生效，不动判定）。
+            AddInt(root, "人物视觉大小(%)",
+                () => Mathf.RoundToInt(TuningConfig.Values.heroVisualScaleMul * 100f),
+                x => TuningConfig.Values.heroVisualScaleMul = x / 100f, 50, 250);
+            AddElem(root, NewTextLabel("仅放大外观与特效，碰撞/判定不变；100%=原大小"));
             ShowScreen(root);
         });
     }
@@ -278,6 +284,38 @@ public static class ModMenuSettings
         AddToggle(s, "对话自动换回大黄蜂", () => TuningConfig.Values.dialogueAutoRevertHornet, x => TuningConfig.Values.dialogueAutoRevertHornet = x);
         AddToggle(s, "蒸汽只扣血不传送", () => TuningConfig.Values.steamDamageOnlyNoTeleport, x => TuningConfig.Values.steamDamageOnlyNoTeleport = x);
         AddEnergySecretToggle(s);
+        return s;
+    }
+
+    // 【v187】高速移动机制集中页：退出条件 + 原有 tuning 旋钮（默认全不改手感）。
+    private static object BuildHighSpeedScreen()
+    {
+        var s = NewScrolling("高速移动");
+        AddToggle(s, "二段跳后退出高速移动", () => TuningConfig.Values.dashExitOnDoubleJump,
+            x => TuningConfig.Values.dashExitOnDoubleJump = x);
+        AddToggle(s, "松开方向键后退出高速移动", () => TuningConfig.Values.dashExitOnDirectionRelease,
+            x => TuningConfig.Values.dashExitOnDirectionRelease = x);
+        AddInt(s, "空中换向模式(0=X6保持高速 1=丝之歌降速)", () => TuningConfig.Values.dashJumpSteerMode,
+            x => TuningConfig.Values.dashJumpSteerMode = x, 0, 1);
+        AddToggle(s, "冲刺残影", () => TuningConfig.Values.dashAfterimageEnabled,
+            x => TuningConfig.Values.dashAfterimageEnabled = x);
+        AddInt(s, "残影模式(0=原地拖尾+收拢 1=子节点跟随)", () => TuningConfig.Values.dashGhostMode,
+            x => TuningConfig.Values.dashGhostMode = x, 0, 1);
+        AddToggle(s, "空冲保留上升动能", () => TuningConfig.Values.airDashKeepRiseY,
+            x => TuningConfig.Values.airDashKeepRiseY = x);
+        AddToggle(s, "浮空压制高速", () => TuningConfig.Values.floatSlowEnabled,
+            x => TuningConfig.Values.floatSlowEnabled = x);
+        AddToggle(s, "风场浮空压制高速", () => TuningConfig.Values.windFloatSlowEnabled,
+            x => TuningConfig.Values.windFloatSlowEnabled = x);
+        AddToggle(s, "下坠限速", () => TuningConfig.Values.fallSpeedLimitEnabled,
+            x => TuningConfig.Values.fallSpeedLimitEnabled = x);
+        AddInt(s, "下坠速度上限", () => Mathf.RoundToInt(TuningConfig.Values.maxFallSpeed),
+            x => TuningConfig.Values.maxFallSpeed = x, 1, 60);
+        AddInt(s, "冲刺速度倍率(%)", () => Mathf.RoundToInt(TuningConfig.Values.dashSpeedMul * 100f),
+            x => TuningConfig.Values.dashSpeedMul = x / 100f, 10, 300);
+        AddInt(s, "空冲速度倍率(%)", () => Mathf.RoundToInt(TuningConfig.Values.airDashSpeedMul * 100f),
+            x => TuningConfig.Values.airDashSpeedMul = x / 100f, 10, 300);
+        AddElem(s, NewTextLabel("退出条件默认关：保持 X6 原版高速直到落地"));
         return s;
     }
 

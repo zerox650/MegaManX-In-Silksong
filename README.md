@@ -5,7 +5,7 @@
 把《洛克人 X》系列的角色、盔甲与战斗系统搬进《空洞骑士：丝之歌》的 BepInEx 5 Mod。
 以《洛克人 X6 / Code Red》的逐帧判定与动画数据为基准，自研投射物、近战判定、能量与拼刀系统，并在原生存档与场景流程下接管大黄蜂。
 
-> 当前版本：**v1.0.3**（对应 `Releases/MegaManXInSilksong-v1.0.3.zip`）
+> 当前版本：**v1.0.4**（对应 `Releases/MegaManXInSilksong-v1.0.4.zip`）
 
 ## 使用声明
 
@@ -38,7 +38,7 @@
 ## 安装
 
 1. 安装 BepInEx 5（Silksong 1.0.30000 对应版本）。
-2. 解压 `Releases/MegaManXInSilksong-v1.0.3.zip`，将其中 `BepInEx/plugins/megamanx-insilksong/` 整个目录复制到游戏根目录对应位置：
+2. 解压 `Releases/MegaManXInSilksong-v1.0.4.zip`，将其中 `BepInEx/plugins/megamanx-insilksong/` 整个目录复制到游戏根目录对应位置：
    ```
    <Silksong>/BepInEx/plugins/megamanx-insilksong/
      ├── MegaManXInSilksong.dll
@@ -77,6 +77,14 @@ dotnet build MegaManXInSilksong/MegaManXInSilksong.csproj -c Release -p:SkipCopy
 - `assets/baked/**/*.png` 与 `assets/audio/*.raw` 作为嵌入资源编入 DLL；改动 PNG 后必须重新编译。
 
 ## 版本记录
+
+### v1.0.4
+- 新增「人物视觉大小(%)」设定（选项 → MegaManX 设置，50%~250%，默认 100%）：等比放大人偶、炮口、子弹与特效，碰撞盒与近战判定保持不变，实时生效。
+- Zero 独立手炮：按「缚丝」单发射击，逐帧配准 MMIF 338 动作帧与 064 涡弹，站立 / 行走 / 冲刺 / 跳跃 / 下落 / 攀墙全状态炮口对齐、帧衔接与贴墙锚点修正，使用 pl01 PG01_ID00 手炮音效。
+- 高速移动集中设置页：二段跳后退出、松开方向键退出、残影模式与高速参数可调；冲刺 / 高速残影改为当前动作帧纯色剪影并提供拖尾收拢 / 子节点跟随两种模式，修复闪烁与 NPC 遮挡；无风场场景不再误判上升气流导致冲刺跳降速。
+- 猎鹰甲千兆攻击音效按音频包络峰值对齐释放时刻；幻梦零大剑气命中点与受击特效贴合目标 collider，属性升龙火 / 电 DoT 生效。
+- 菜单与 HUD 收敛：物品栏 / 地图 / 日志 / 人物面板与设置页不再叠加 X8 血条，换回大黄蜂时正确重置原生治疗发光层；ESC 退出菜单不再残留自建页与误动作。
+- Release DLL SHA256：`d0023a28907881cd15e0b3dcae44597df99dbcf99ab58db512bf209249dde42e`
 
 ### v1.0.3
 - 键位联动：方向 / 冲刺 / 攻击 / 跳跃全部直读《丝之歌》原生 `inputActions`，改键即时生效；特殊攻击精确联动「技能 / 工具」（`QuickCast`），「缚丝」（`Cast`）保持原生逻辑供剧情场景使用。换人 / 交还大黄蜂键位移入独立菜单「选项 → MegaManX 设置 → 键位设置」，支持键盘 / 鼠标 / 手柄改键与随游戏设置持久化。

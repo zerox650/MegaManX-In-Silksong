@@ -36,7 +36,7 @@ public static class NativeSettingsMenu
     private static GameObject _rowTemplate;
     private static Transform _canvas;
 
-    private enum Page { Root, Damage, Toggle, Energy, AttackType, Uppercut, Keybindings }
+    private enum Page { Root, Damage, Toggle, Energy, AttackType, Uppercut, HighSpeed, Keybindings }
 
     private static readonly Stack<Page> _stack = new Stack<Page>();
     private static readonly Dictionary<Page, MenuScreen> _screens = new Dictionary<Page, MenuScreen>();
@@ -143,6 +143,17 @@ public static class NativeSettingsMenu
             {
                 if (ui.isFadingMenu) blocked = true;
                 else if (ui.uiState != UIState.PLAYING) blocked = true;
+                // 【v196】物品栏 / 地图 / 日志 / 工具 / 任务五个面板走 GameManager.SetIsInventoryOpen：
+                // 直接置 PlayerData.isInventoryOpen=true 并 SetPausedState(true)（timeScale=0），
+                // 但**不改 UIManager.uiState、不激活任何 MenuScreen** → 上面的判据全部漏掉，
+                // 导致 X8 OnGUI 血条直接叠在物品栏/地图上、且面板内方向键仍触发洛克人动作。
+                // 用原生布尔标志精确判定，绝不依赖 timeScale（对话/换人时停不受影响）。
+                if (!blocked && ui.uiState == UIState.PLAYING)
+                {
+                    var gm = GameManager.SilentInstance;
+                    if (gm != null && (gm.isPaused || PlayerData.instance.isInventoryOpen))
+                        blocked = true;
+                }
             }
         }
         catch { }
@@ -927,8 +938,14 @@ public static class NativeSettingsMenu
                 if (TuningConfig.Values.energyCheatUnlocked == 1)
                     AddButtonRow(rootContent, "能量设置", () => Open(Page.Energy), root);
                 AddButtonRow(rootContent, "升龙设置", () => Open(Page.Uppercut), root);
+                AddButtonRow(rootContent, "高速移动", () => Open(Page.HighSpeed), root);
                 AddButtonRow(rootContent, "法术免疫怪处理", () => Open(Page.AttackType), root);
                 AddButtonRow(rootContent, "键位设置", () => Open(Page.Keybindings), root);
+                // 【v205/v1.0.4】整体人物视觉放大倍率（默认100%=原大小，实测约120%合适）；只改外观/炮口特效，不改判定。
+                AddIntRow(rootContent, "人物视觉大小(%)",
+                    () => Mathf.RoundToInt(TuningConfig.Values.heroVisualScaleMul * 100f),
+                    x => TuningConfig.Values.heroVisualScaleMul = x / 100f, 50, 250, root);
+                AddLabelRow(rootContent, "仅放大外观与特效，碰撞/判定不变；100%=原大小");
                 RefreshEntries(rootScreen, root);
                 return rootScreen;
 
@@ -1054,6 +1071,54 @@ public static class NativeSettingsMenu
                 AddLabelRow(ucc, "选择后固定生效，无需重开游戏");
                 RefreshEntries(ucScreen, uc);
                 return ucScreen;
+
+            case Page.HighSpeed:
+                title = "高速移动";
+                var hs = new List<Selectable>();
+                var hsScreen = BuildScreen(page, title, hs);
+                var hc = hsScreen.transform.Find("Content/Viewport/ScrollContent");
+                // 【v187】高速移动机制集中页：退出条件 + 原有 tuning 旋钮（默认全不改手感）。
+                AddToggleRow(hc, "二段跳后退出高速移动",
+                    () => TuningConfig.Values.dashExitOnDoubleJump,
+                    x => TuningConfig.Values.dashExitOnDoubleJump = x, hs);
+                AddToggleRow(hc, "松开方向键后退出高速移动",
+                    () => TuningConfig.Values.dashExitOnDirectionRelease,
+                    x => TuningConfig.Values.dashExitOnDirectionRelease = x, hs);
+                AddChoiceRow(hc, "空中换向模式",
+                    () => TuningConfig.Values.dashJumpSteerMode,
+                    x => TuningConfig.Values.dashJumpSteerMode = x,
+                    new[] { "X6原版(保持高速)", "丝之歌(降速)" }, hs);
+                AddToggleRow(hc, "冲刺残影",
+                    () => TuningConfig.Values.dashAfterimageEnabled,
+                    x => TuningConfig.Values.dashAfterimageEnabled = x, hs);
+                AddChoiceRow(hc, "残影模式",
+                    () => TuningConfig.Values.dashGhostMode,
+                    x => TuningConfig.Values.dashGhostMode = x,
+                    new[] { "原地拖尾+收拢", "子节点跟随平移" }, hs);
+                AddToggleRow(hc, "空冲保留上升动能",
+                    () => TuningConfig.Values.airDashKeepRiseY,
+                    x => TuningConfig.Values.airDashKeepRiseY = x, hs);
+                AddToggleRow(hc, "浮空压制高速",
+                    () => TuningConfig.Values.floatSlowEnabled,
+                    x => TuningConfig.Values.floatSlowEnabled = x, hs);
+                AddToggleRow(hc, "风场浮空压制高速",
+                    () => TuningConfig.Values.windFloatSlowEnabled,
+                    x => TuningConfig.Values.windFloatSlowEnabled = x, hs);
+                AddToggleRow(hc, "下坠限速",
+                    () => TuningConfig.Values.fallSpeedLimitEnabled,
+                    x => TuningConfig.Values.fallSpeedLimitEnabled = x, hs);
+                AddIntRow(hc, "下坠速度上限",
+                    () => Mathf.RoundToInt(TuningConfig.Values.maxFallSpeed),
+                    x => TuningConfig.Values.maxFallSpeed = x, 1, 60, hs);
+                AddIntRow(hc, "冲刺速度倍率(%)",
+                    () => Mathf.RoundToInt(TuningConfig.Values.dashSpeedMul * 100f),
+                    x => TuningConfig.Values.dashSpeedMul = x / 100f, 10, 300, hs);
+                AddIntRow(hc, "空冲速度倍率(%)",
+                    () => Mathf.RoundToInt(TuningConfig.Values.airDashSpeedMul * 100f),
+                    x => TuningConfig.Values.airDashSpeedMul = x / 100f, 10, 300, hs);
+                AddLabelRow(hc, "退出条件默认关：保持 X6 原版高速直到落地");
+                RefreshEntries(hsScreen, hs);
+                return hsScreen;
 
             case Page.Keybindings:
                 title = "键位设置";

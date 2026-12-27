@@ -36,6 +36,9 @@ public sealed class BusterProjectiles : MonoBehaviour
         public SpriteRenderer Renderer;
         public Sprite[] Frames;   // 原版弹体动画帧（按等级选 L1/L2/L3）
         public float FrameFps;    // >0 时覆盖默认弹体帧率（手里剑用 24fps）
+        public int IntroFrames;   // 【v200】只播一次的前导过渡帧数（0=全帧循环）
+        public int LoopStart;     // 【v200】前导播完后循环的起始帧下标
+        public float IntroSpeedMul = 1f; // 【v200】前导期速度倍率（0=炮口原地展开）
         public float Age;
         public int Ticks;        // 诊断：子弹存活了多少个 tick
         public string DeathCause; // 诊断：判死原因
@@ -93,6 +96,7 @@ public sealed class BusterProjectiles : MonoBehaviour
     private Sprite[] _shuriken;     // 【2026-12-08 X6 影子甲】手里剑 12 帧旋转序列
     private Sprite[] _genmuWave;    // 【2026-12-21 幻梦零】普通攻击小月牙剑气（4 帧快速循环）
     private Sprite[] _genmuBigWave; // 【2026-12-21】上加特效攻击的大剑气（64x144 大月牙）
+    private Sprite[] _genmuBullet;  // 【v199】幻梦零 buster 炮弹：064.png「渦弾」9 帧（飞行=f06..f08）
 
     public static BusterProjectiles Instance { get; private set; }
 
@@ -110,7 +114,11 @@ public sealed class BusterProjectiles : MonoBehaviour
         _shuriken = BakedSpriteSheet.GetEffectFrames("shadow_shuriken.png");
         _genmuWave = BakedSpriteSheet.GetGenmuWave();
         _genmuBigWave = BakedSpriteSheet.GetGenmuBigWave();
+        // 【v201】064.png「渦弾」71x32 tile：f00 发射环起点在 x≈6/71=0.085，
+        // pivot 放在发射起点，前导过渡帧才从炮口向外展开，而不是缩在炮口后方。
+        _genmuBullet = BakedSpriteSheet.GetGenmuFrames("buster_bullet", "buster_bullet", 0.5f, 0.085f);
         _log.LogInfo($"BusterProjectiles initialized. GenmuWave={(_genmuWave?.Length ?? 0)} GenmuBigWave={(_genmuBigWave?.Length ?? 0)} " +
+                     $"GenmuBullet={(_genmuBullet?.Length ?? 0)} " +
                      $"L1={(_l1?.Length ?? 0)} L2={(_l2?.Length ?? 0)} L3={(_l3?.Length ?? 0)} " +
                      $"Z={(_zFrames?.Length ?? 0)} Plasma={(_plasma?.Length ?? 0)} " +
                      $"Ball={(_plasmaBall?.Length ?? 0)} Shuriken={(_shuriken?.Length ?? 0)} frames (original Code Red sprites).");
@@ -186,6 +194,80 @@ public sealed class BusterProjectiles : MonoBehaviour
         _log?.LogDebug($"Buster shot Lv{level}: from={from} dmg={damage} dir={dir} " +
                        $"sprite={(renderer.sprite != null ? renderer.sprite.name : "NULL")} " +
                        $"layerID={renderer.sortingLayerID} order={renderer.sortingOrder} layers={_live.Count}");
+    }
+
+    /// <summary>
+    /// 【v199 / v200 幻梦零 buster 炮弹】MMIF 064.png「渦弾」(animation 242 / object 320)：
+    /// 完整还原原版帧序——motion1「発射」[f00,f01,f02,f03,f04,f05,f05] 7 帧在炮口原地展开
+    /// （ACT1 エフェクト，30fps，约 0.233s），随后 motion2「渦弾」[f06,f07,f08] 3 帧全速飞行循环。
+    /// v199 只取了飞行 3 帧导致发射过渡帧全部丢失；v200 补齐前导过渡并按 IntroSpeedMul 减速。
+    /// 命中敌人/器物走统一 DamageService.Hit；左右用 localScale.x 镜像。
+    /// </summary>
+    public void ShootGenmuBuster(Vector2 from, bool facingRight, int damage, float speed = 36f, float life = 1.2f)
+    {
+        float dir = facingRight ? 1f : -1f;
+        var go = new GameObject("Genmu Zero Buster Bullet");
+        var renderer = go.AddComponent<SpriteRenderer>();
+
+        Sprite[] frames;
+        if (_genmuBullet != null && _genmuBullet.Length >= 9)
+        {
+            frames = new Sprite[]
+            {
+                _genmuBullet[0], _genmuBullet[1], _genmuBullet[2],
+                _genmuBullet[3], _genmuBullet[4], _genmuBullet[5],
+                _genmuBullet[5], // 原版 motion1 末帧 f05 重复一次（frameCount300=10+10）
+                _genmuBullet[6], _genmuBullet[7], _genmuBullet[8]
+            };
+        }
+        else
+        {
+            frames = _genmuBullet;
+        }
+        if (frames != null && frames.Length > 0) renderer.sprite = frames[0];
+
+        var hero = HeroController.instance;
+        var mesh = hero != null ? hero.GetComponent<MeshRenderer>() : null;
+        if (mesh != null)
+        {
+            renderer.sortingLayerID = mesh.sortingLayerID;
+            renderer.sortingOrder = mesh.sortingOrder + 5;
+        }
+        else
+        {
+            renderer.sortingLayerID = 0;
+            renderer.sortingOrder = 50;
+        }
+        renderer.color = Color.white;
+        go.transform.position = new Vector3(from.x, from.y, 0f);
+        var visual = HeroVisualController.Instance;
+        float fxScale = visual != null ? visual.VisualScale : 1f;
+        go.transform.localScale = new Vector3(dir * fxScale, fxScale, 1f);
+
+        var p = new Proj
+        {
+            Pos = from,
+            PrevPos = from,
+            Vel = new Vector2(Mathf.Max(1f, speed) * dir, 0f),
+            Damage = Mathf.Max(1, damage),
+            Direction = dir > 0 ? 0f : 180f,
+            TimeLeft = life,
+            Renderer = renderer,
+            Ticks = 0,
+            Frames = frames,
+            FrameFps = 30f,
+            IntroFrames = frames != null && frames.Length >= 10 ? 7 : 0,
+            LoopStart = 7,
+            // 【v202 行走打不出去/炮弹往人物方向偏移根治】v201 的 0.05 让前导 7 帧
+            // 只有 1.8 单位/秒，而行走速度可达 ~15 单位/秒：角色 9~11 tick 就追上
+            // 炮弹，自身 Hero Physics Pusher 把弹当地形吞掉（日志 126 次铁证）。
+            // 0.85 使前导期即 30.6 单位/秒，始终飞在角色前方，保留发射展开帧。
+            IntroSpeedMul = 0.85f,
+            HitSize = new Vector2(0.35f, 0.22f),
+        };
+        _live.Add(p);
+        _log?.LogDebug($"[GENMU-BUSTER] bullet spawn from={from} dmg={p.Damage} dir={dir} " +
+                       $"frames={frames?.Length ?? 0} sprite={(renderer.sprite != null ? renderer.sprite.name : "NULL")}");
     }
 
     /// <summary>
@@ -792,8 +874,13 @@ public sealed class BusterProjectiles : MonoBehaviour
             if (p.TimeLeft <= 0f) { p.Dead = true; p.DeathCause = "lifetime"; continue; }
 
             // 移动（保留上一位置用于扫掠）
+            // 【v200】前导发射过渡帧期间按 IntroSpeedMul 减速（原版 motion1「発射」停在炮口），
+            // 播完后全速飞行，与 Draw() 的帧推进同一时间基准。
             p.PrevPos = p.Pos;
-            p.Pos += p.Vel * dt;
+            float introEnd = p.IntroFrames > 0 && p.FrameFps > 0f
+                ? p.IntroFrames / p.FrameFps : 0f;
+            bool inIntro = introEnd > 0f && (p.Age - dt) < introEnd;
+            p.Pos += p.Vel * (inIntro ? p.IntroSpeedMul : 1f) * dt;
 
             // 【2026-12-21 落凤破同款隐藏期】先飞一小段（照常移动）但不做命中判定，
             // 避免剑气刚从人物边缘生成就贴身判定/卡帧。到点由 Draw() 恢复显示。
@@ -917,6 +1004,13 @@ public sealed class BusterProjectiles : MonoBehaviour
                         // 它是气动管道的场景表现体积（父链 PlayMakerNPC/PlayMakerFSM），
                         // 不是实体/可破坏器物，却横跨大半屏 → 排除，避免炮口瞬消。
                         cn.IndexOf("Appearance Region", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        // 【v198】Bellway 区域炮弹炮口瞬消根治：实测日志铁证 111 发 ticks=1
+                        // `[BULLETdiag] hit col=Start Region target=Bellway Toll Machine`，
+                        // 它是 Bellway Toll Machine 的场景启动/演出体积盒（非实体、非器物），
+                        // 却因父链 FSM 含受击事件被当成可命中器物 → 炮弹贴炮口即被消耗、
+                        // 还会误触发 Bellway 机械的 FSM。与 v177 同口径按名字排除；
+                        // 真墙/敌人/可破坏器物命名均不含 "Start Region"。
+                        cn.IndexOf("Start Region", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
                         // 【v105】水花飞溅粒子(Spatter White R(Clone))是特效，不是可命中目标，
                         // 直接跳过（它同时在地形链被排除）。水面 Splash Surface 走下方 softWater
                         // 穿透路径：保留水花交互但子弹继续飞，与 v104 瀑布一致。
@@ -1203,7 +1297,25 @@ public sealed class BusterProjectiles : MonoBehaviour
             {
                 float fps = p.FrameFps > 0f ? p.FrameFps
                           : (p.IsBall ? 30f : (p.SpawnBallOnHit ? 20f : 18f));
-                int frame = Mathf.FloorToInt(p.Age * fps) % p.Frames.Length;
+                int frame;
+                if (p.IntroFrames > 0)
+                {
+                    float introEnd = p.IntroFrames / fps;
+                    if (p.Age < introEnd)
+                    {
+                        frame = Mathf.Clamp(Mathf.FloorToInt(p.Age * fps), 0, p.IntroFrames - 1);
+                    }
+                    else
+                    {
+                        int loopStart = Mathf.Clamp(p.LoopStart, 0, p.Frames.Length - 1);
+                        int loopLen = Mathf.Max(1, p.Frames.Length - loopStart);
+                        frame = loopStart + (Mathf.FloorToInt((p.Age - introEnd) * fps) % loopLen);
+                    }
+                }
+                else
+                {
+                    frame = Mathf.FloorToInt(p.Age * fps) % p.Frames.Length;
+                }
                 p.Renderer.sprite = p.Frames[frame];
             }
             // 残留球原版 random_sprite_v_flip + flip_every_frame：每帧随机纵向翻转。
@@ -1347,7 +1459,11 @@ public sealed class BusterProjectiles : MonoBehaviour
             || cn.IndexOf("Corpse", System.StringComparison.OrdinalIgnoreCase) >= 0
             // 【v177】场景外观区域（Scene Appearance Region）不是实体墙，地形链同样放行，
             // 与上方命中循环黑名单成对，避免子弹在管道区一进区域就消失。
-            || cn.IndexOf("Appearance Region", System.StringComparison.OrdinalIgnoreCase) >= 0)
+            || cn.IndexOf("Appearance Region", System.StringComparison.OrdinalIgnoreCase) >= 0
+            // 【v202】丝之歌宿主自带的玩家物理推挤器（非 trigger、父链无 HeroController）
+            // 不是实体墙：慢速/贴身发射的炮弹会被它当墙吞掉（日志 126 次
+            // `terrain kill col=Hero Physics Pusher`，全部集中在行走 Zero buster）。
+            || cn.IndexOf("Hero Physics Pusher", System.StringComparison.OrdinalIgnoreCase) >= 0)
             return false;
         var comps = col.GetComponentsInParent<MonoBehaviour>(true);
         for (int i = 0; i < comps.Length; i++)

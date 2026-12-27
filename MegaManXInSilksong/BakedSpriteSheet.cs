@@ -2790,10 +2790,12 @@ public static class BakedSpriteSheet
     /// 从 assets/baked/zero/mmif/&lt;dir&gt; 加载 f00.png、f01.png... 编号独立帧序列。
     /// 每帧按原尺寸 + PixelsPerUnit 建 Sprite（不拉伸）；从 f00 连续读到缺帧为止。
     /// pivotY：身体合成帧用脚底锚点(实测 ~0.32)，剑气/大光剑用居中(0.5)。
+    /// pivotX：默认 0.5（居中特效）；身体帧可传角色躯干中心以对齐现有 Zero 帧口径。
     /// </summary>
-    public static Sprite[] GetGenmuFrames(string dir, string key, float pivotY)
+    public static Sprite[] GetGenmuFrames(string dir, string key, float pivotY, float pivotX = 0.5f)
     {
-        string cacheKey = "zero:genmu:" + key;
+        string cacheKey = "zero:genmu:" + key + (Mathf.Abs(pivotX - 0.5f) > 0.0001f
+            ? ":px" + pivotX.ToString("F3") : "");
         Sprite[] cached;
         if (SpriteCache.TryGetValue(cacheKey, out cached) && cached != null && cached.Length > 0)
             return cached;
@@ -2807,7 +2809,7 @@ public static class BakedSpriteSheet
             Texture2D tex = LoadTexture(resourceName);
             if (tex == null) break;
             var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height),
-                new Vector2(0.5f, pivotY), PixelsPerUnit, 0, SpriteMeshType.FullRect);
+                new Vector2(pivotX, pivotY), PixelsPerUnit, 0, SpriteMeshType.FullRect);
             sp.name = cacheKey + "#" + i;
             list.Add(sp);
         }
@@ -2815,6 +2817,101 @@ public static class BakedSpriteSheet
         SpriteCache[cacheKey] = frames;
         _log?.LogInfo($"Loaded Genmu frames {dir}: {frames.Length}");
         return frames;
+    }
+
+    /// <summary>
+    /// 【v203】buster 帧组加载时使用的 pivotY，必须与对应常规 Zero 帧完全同源。
+    /// Slice() 对每张图集用 r0c0 内容脚底算"整图集统一 pivot"，并非固定 FootPivotY=0.26：
+    /// 实测 Wall=0.1682 / Jump=0.2430 / Dash=0.2617 / idle=0.2617 / run=0.2710。
+    /// v201 把 buster 帧全钉成 0.26，而 wall_loop 帧内容与常规 WallSlide 逐像素一致
+    /// （脚底距帧底 23px），导致切到攀墙射击帧时整个人比墙帧下移 0.26*107-18=9.82px
+    /// ≈ 0.43 世界单位 —— 用户所见「攀墙射击帧轻微向下位移」。各 buster 组之间
+    /// 也因 pivot 口径不同而纵向跳变。直接从常规帧读 pivot.y 即可零位移衔接。
+    /// </summary>
+    public static float GetGenmuBusterPivotY(string group)
+    {
+        string refAnim;
+        float fallback;
+        switch (group)
+        {
+            case "walk_start": case "walk_loop": case "walk_end":
+                refAnim = Anim.Run; fallback = 0.2710f; break;
+            case "jump_start": case "jump_loop":
+                refAnim = Anim.ZeroJump; fallback = 0.2430f; break;
+            case "fall_start": case "fall_loop": case "land":
+                refAnim = Anim.ZeroFall; fallback = 0.2430f; break;
+            case "dash_start": case "dash_loop": case "dash_end":
+                refAnim = Anim.Dash; fallback = 0.2617f; break;
+            case "wall_start": case "wall_loop": case "wall_end":
+                refAnim = Anim.WallCling; fallback = 0.1682f; break;
+            default:
+                refAnim = Anim.Idle; fallback = 0.2617f; break; // stand_buster / sheath
+        }
+        var refFrames = Get(CharacterId.Zero, refAnim);
+        // 【v204 消失根治】Unity 的 Sprite.pivot getter 返回【像素坐标】(Zero 各图集约 18~29px)，
+        // 而 Sprite.Create 的 pivot 参数是【归一化 0~1】。v203 直传 pivot.y 会把 buster
+        // 精灵甩出画面 18~29 倍帧高 → 按射击瞬间人物消失、射击结束回常规帧又恢复。
+        // 必须除以 rect.height 归一化后才能传给 GetGenmuFrames/Sprite.Create。
+        if (refFrames != null && refFrames.Length > 0 && refFrames[0] != null
+            && refFrames[0].rect.height > 0f)
+            return Mathf.Clamp01(refFrames[0].pivot.y / refFrames[0].rect.height);
+        return fallback;
+    }
+
+    /// <summary>
+    /// 【v201 零位移根治 / v203 同源 pivot】MMIF 338.png Zero buster 身体帧。
+    /// v200 只调 pivotX=0.348 仍位移，根因是 MMIF 各 motion 在 128x128 tile 内的
+    /// 绘制位置各不相同（dx 5~21、dy -1~-10，逐帧配准 Godot 常规 Zero 帧 IoU=1.000）。
+    /// tools/bake_zero_buster_aligned.py 已按逐帧 (dx,dy) 把 338 帧平移烘焙到
+    /// Godot 常规 Zero 帧的 107x107 坐标系；v203 进一步对齐各图集的统一 pivot.y。
+    /// </summary>
+    public static Sprite[] GetGenmuBusterFrames(string group)
+    {
+        if (string.IsNullOrEmpty(group)) group = "stand_buster";
+        return GetGenmuFrames("buster/" + group, "buster_" + group,
+                              GetGenmuBusterPivotY(group), 0.5f);
+    }
+
+    /// <summary>
+    /// 【v201 / v202】buster 炮口在 107x107 帧内相对 pivot 的像素偏移，
+    /// 数值由 tools/bake_zero_buster_aligned.py 从 338-337 枪管差异像素测量并写入
+    /// assets/baked/zero/mmif/buster/muzzle.json（站立组取原版 timeline バスターR(66,57)-中心(43,85)）。
+    /// 【v202 统一口径】pxX 一律表示「沿射击方向（背墙/朝向）到枪口尖端的正距离」，
+    /// 运行时由 GenmuBusterController 乘 dirSign（ShotFacingRight）。
+    /// v201 的 wall_* 组错沿用了贴图内坐标（墙组贴图本来就是背墙朝左，pxX 为负），
+    /// 再乘右墙 dirSign=-1 变正 → 炮口与子弹生成点落进墙里。v202 对 wall_* 取反修正。
+    /// </summary>
+    public static Vector2 GetGenmuBusterMuzzlePx(string group)
+    {
+        Vector2 basePx = GetGenmuBusterMuzzlePxBase(group);
+        // 【v203】muzzle.json 的 py 以固定 pivotY=0.26 测得；实际帧 pivot 已改为
+        // 对应常规 Zero 图集的统一 pivot.y，枪口尖端相对实际 pivot 的 y 必须同步补偿
+        // (0.26 - actualPivotY)*107，否则攀墙组会产生 9.82px 的炮口/人物错位。
+        float pivotDeltaPx = (FootPivotY(CharacterId.Zero) - GetGenmuBusterPivotY(group)) * 107f;
+        return new Vector2(basePx.x, basePx.y + pivotDeltaPx);
+    }
+
+    private static Vector2 GetGenmuBusterMuzzlePxBase(string group)
+    {
+        switch (group)
+        {
+            case "walk_start":  return new Vector2(30.5f, 30.18f);
+            case "walk_loop":   return new Vector2(31.0f, 31.18f);
+            case "walk_end":    return new Vector2(26.5f, 29.68f);
+            case "jump_start":  return new Vector2(29.5f, 29.68f);
+            case "jump_loop":   return new Vector2(28.5f, 30.68f);
+            case "fall_start":  return new Vector2(27.5f, 29.68f);
+            case "fall_loop":   return new Vector2(28.5f, 28.68f);
+            case "land":        return new Vector2(27.0f, 27.68f);
+            case "dash_start":  return new Vector2(30.5f, 28.18f);
+            case "dash_loop":   return new Vector2(33.5f, 17.68f);
+            case "dash_end":    return new Vector2(27.0f, 27.68f);
+            case "sheath":      return new Vector2(20.5f, 1.18f);
+            case "wall_start":  return new Vector2(23.5f, 30.68f);
+            case "wall_loop":   return new Vector2(20.5f, 32.68f);
+            case "wall_end":    return new Vector2(-2.5f, 32.18f);
+            default:            return new Vector2(23.0f, 28.0f); // stand_buster
+        }
     }
 
     /// <summary>幻梦零觉醒气焰：站立4帧（Awakened Aura 上行，品红火团，中心锚点）。</summary>

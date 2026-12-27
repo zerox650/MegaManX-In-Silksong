@@ -724,10 +724,14 @@ public sealed class HeroVisualController : MonoBehaviour
     /// 只有人偶本体、贴墙锚点与纯视觉特效读 VisualScale（真实碰撞盒 ~2.079 口径）。
     /// 这样 DLC 后恢复洛克人原大小，又不会把已修好的"隔空打怪"带回。
     /// </summary>
-    public float VisualScale => _stableVisualScale > 0f ? _stableVisualScale : CharacterScale;
+    public float VisualScale => (_stableVisualScale > 0f ? _stableVisualScale : CharacterScale) * HeroVisualScaleMul;
+    /// <summary>【v205】整体人物视觉放大倍率（默认 1.5）。只作用于视觉口径，绝不改判定/碰撞盒。</summary>
+    private static float HeroVisualScaleMul => Mathf.Max(0.1f, TuningConfig.Values.heroVisualScaleMul);
     /// <summary>【v51】人偶视觉身高（世界单位）。炮口/子弹/特效位置按它换算，
     /// 近战判定仍用 CharacterBodyHeight（判定口径），两者不可混用。</summary>
-    public float VisualBodyHeight => _stableVisualBodyH > 0f ? _stableVisualBodyH : 1.5f;
+    public float VisualBodyHeight => (_stableVisualBodyH > 0f ? _stableVisualBodyH : 1.5f) * HeroVisualScaleMul;
+    /// <summary>【v201】人偶原点（脚底）相对宿主 transform.position.y 的稳定偏移，供炮口坐标精确对齐。</summary>
+    public float StableFootOffsetY => _footOffsetCaptured ? _stableFootOffsetY : 0f;
 
     /// <summary>供独立特效控制器对齐人偶图层：月牙要在人物/剑光外侧(+2)。</summary>
     public int BodySortingLayerID => _renderer != null ? _renderer.sortingLayerID : 0;
@@ -737,9 +741,9 @@ public sealed class HeroVisualController : MonoBehaviour
     /// <summary>供冲刺残影读取当前实际身体帧（含攻击覆盖帧）。</summary>
     public SpriteRenderer BodyRenderer => _renderer;
     /// <summary>
-    /// 供冲刺残影使用的基础身体帧。绝不能用攻击覆盖帧——
-    /// 攻击帧里 Zero 是横躺挥剑姿势，残影复制它会变成截图里"横躺人偶碎片"。
-    /// 这里按当前状态返回 Run/Jump/Fall/Idle 的普通帧。
+    /// 【v188 起残影不再使用本属性】旧实现用 Run/Jump/Fall/Idle 基础帧避开攻击帧；
+    /// 现改为对齐原版 tracking：残影直接跟随 BodyRenderer.sprite（当前动作帧），
+    /// 并通过纯白 alpha 剪影抹掉人物细节。保留本属性只为兼容旧调用。
     /// </summary>
     public Sprite DashGhostSprite
     {
@@ -2620,6 +2624,30 @@ public sealed class HeroVisualController : MonoBehaviour
         // 姿势结束才突然跳到 Run/Jump 首帧 → 实机"帧衔接不流畅"。
         if (_comboFramesTimer > 0f)
         {
+            // 【v203 Zero buster 帧衔接根治】覆盖帧期间角色会立刻切换状态（走→站、
+            // 站→冲刺、冲刺→走、贴墙→离地）。旧实现锁住开火瞬间的 group 直到 hold 结束，
+            // 例如 walk_loop 14帧=0.47s，期间停下/冲刺仍在播行走腿 =「上一个动作帧残留」。
+            // 每帧用与 GenmuBusterController.Fire 完全同源的 PickBusterGroup 重选，
+            // 组一变立即换帧并从新组起手帧播，不影响发射节奏(_nextFireTime)。
+            if (_genmuBusterPoseActive)
+            {
+                string nowGroup = GenmuBusterController.PickBusterGroup(
+                    hero, hero.GetComponent<BoxCollider2D>());
+                if (!string.IsNullOrEmpty(nowGroup) && nowGroup != _genmuBusterGroup)
+                {
+                    var nextBuster = BakedSpriteSheet.GetGenmuBusterFrames(nowGroup);
+                    if (nextBuster != null && nextBuster.Length > 0)
+                    {
+                        _genmuBusterGroup = nowGroup;
+                        _comboFrames = nextBuster;
+                        _comboAnim = Anim.Attack;
+                        _frameFloat = 0f;
+                        _comboFramesTimer = Mathf.Max(0.08f, nextBuster.Length / _gigaPoseFps);
+                        _attackPoseTimer = _comboFramesTimer;
+                        _log?.LogDebug($"[GENMU-BUSTER] pose group switch -> {nowGroup} frames={nextBuster.Length}");
+                    }
+                }
+            }
             // anim 已经是 PickAnimation 按当前状态选出的射击变体，直接跟随它，
             // 不再重复调 ShootPose()（避免跳跃顶点 vy 抖动导致两次判定不一致）。
             // 【2026-12-04 问题7 反复无效的根因】蹲蓄力释放帧 CrouchChargeShot
@@ -2726,6 +2754,11 @@ public sealed class HeroVisualController : MonoBehaviour
             // 移动/待机动画，绝不让 _currentAnim=Attack 取 swing_1 造成尾帧定格/闪烁。
             if (_gigaPoseActive && _comboFramesTimer <= 0f)
             {
+                // 【v203】buster 覆盖结束时续上射击期间已推进的移动相位（_savedMoveFrame），
+                // 不归零重播移动第 0 帧；原有 giga 技能仍保持归零语义。
+                bool wasGenmuBuster = _genmuBusterPoseActive;
+                _genmuBusterPoseActive = false;
+                _genmuBusterGroup = null;
                 _gigaPoseActive = false;
                 _gigaFlashOverlay = false;
                 _gigaPoseHoldFrame = -1;
@@ -2734,8 +2767,17 @@ public sealed class HeroVisualController : MonoBehaviour
                 _overlayFrames = null;
                 _comboFrames = null;
                 if (_overlayObject != null) _overlayObject.SetActive(false);
-                _currentAnim = PredictMoveAnim(hero);
-                _frameFloat = 0f;
+                string returnAnim = PredictMoveAnim(hero);
+                _currentAnim = returnAnim;
+                if (wasGenmuBuster)
+                {
+                    var returnFrames = GetFramesForCurrent(_character, returnAnim);
+                    int returnCount = returnFrames != null && returnFrames.Length > 0
+                        ? returnFrames.Length : 1;
+                    _frameFloat = _savedMoveFrame % returnCount;
+                    effectiveAnim = returnAnim;
+                }
+                else _frameFloat = 0f;
             }
             // 【相位表归零帧】覆盖播完立刻切回行走帧，相位取 _savedMoveFrame
             // （攻击期间已由 t 推导为 p0+8，正好是切回后该走的那一步）→ 零跳变。
@@ -3194,7 +3236,8 @@ public sealed class HeroVisualController : MonoBehaviour
                 / BakedSpriteSheet.CharacterHeightPx(_character), 0.1f, 10f);
             if (_log != null)
                 _log.LogInfo($"[MMX][SCALE] char={_character} hitH={_stableBodyH:0.000} hitScale={_stableScale:0.000} " +
-                             $"visualH={visualH:0.000} visualScale={_stableVisualScale:0.000} sampleH={sampleH:0.000}");
+                             $"visualH={visualH:0.000} visualScale={_stableVisualScale:0.000} sampleH={sampleH:0.000} " +
+                             $"mul={HeroVisualScaleMul:0.00} drawnScale={_stableVisualScale * HeroVisualScaleMul:0.000}");
             // 缓存一次：碰撞盒底相对角色原点的真实偏移（丝之歌该偏移 ≠ -bodyH/2）
             // 下蹲时碰撞盒底被上移，用它采样脚底偏移会让换人后整个人下沉/上浮。
             float sampleFoot = (_crouchHitboxApplied && _crouchHitboxCollider == col)
@@ -3781,7 +3824,17 @@ public sealed class HeroVisualController : MonoBehaviour
         // 一直卡在站立射击姿势，姿势结束才突然跳到 Run/Jump 第 0 帧 —— 用户实机
         // "X 普通攻击后前进或跳跃帧衔接不流畅"。这里改为按状态选射击变体。
         if (_attackPoseTimer > 0f)
+        {
+            // 【v202 攀墙 buster 人物进墙根治】FireGenmuBuster 走 StartGigaPose 会置
+            // _attackPoseTimer>0；若这里无条件返回 Anim.Attack，_currentAnim 脱离墙家族，
+            // 贴墙锚点分支(IsWallFamilyAnim) 失效 → 人偶从锚点位置回退到宿主碰撞盒位置，
+            // 叠上 wall_loop buster 帧可见边缘差异即表现为"人物进到墙里"。
+            // 攀墙 buster 覆盖期间保持墙家族动画名，锚点持续生效；身体帧仍由
+            // _comboFrames(对齐后的 338 wall_loop 帧) 独立覆盖，两者互不影响。
+            if (_gigaPoseActive && WallVisualStateActive(hero, vel))
+                return UpdateWallSlideFamily(hero) ? Anim.WallSlide : Anim.WallCling;
             return _character == CharacterId.X ? ShootPose() : Anim.Attack;
+        }
 
         // 【冲刺三段】由 MegaDashController 的独立状态机给出，
         // 不再读宿主 cState.dashing（那是 Hornet 的冲刺时序）。
@@ -4265,6 +4318,14 @@ public sealed class HeroVisualController : MonoBehaviour
         _shootPoseLock = null;
         _wallContactGrace = 0f;
         _wallAnchorAnim = null;
+        // 【v203】冲刺打断 buster 覆盖时一并清 giga 覆盖标志，避免 _gigaPoseActive
+        // 残留让 PickAnimation 在冲刺后误判墙家族或挡住新动作组。
+        if (_genmuBusterPoseActive)
+        {
+            _genmuBusterPoseActive = false;
+            _genmuBusterGroup = null;
+            _gigaPoseActive = false;
+        }
         if (_comboFramesTimer <= 0f && _attackPoseTimer <= 0f) return;
         _comboFramesTimer = 0f;
         _attackPoseTimer = 0f;
@@ -4299,6 +4360,8 @@ public sealed class HeroVisualController : MonoBehaviour
         _gigaPoseLoopStart = -1;
         _gigaPoseLoopCount = 0;
         _gigaPoseIntroFrames = 0;
+        _genmuBusterPoseActive = false;
+        _genmuBusterGroup = null;
         // 【2026-12-09 v12】蓄力释放保护窗口一并清：否则天星击前乱点的蓄力释放
         // 会把 _chargeReleaseGuardUntil 顶到未来，结束后点射被误判"受保护"而不重装帧。
         _chargeReleaseGuardUntil = 0f;
@@ -4337,6 +4400,9 @@ public sealed class HeroVisualController : MonoBehaviour
     // 【v20】首帧过渡计数：前 introFrames 帧按正常序列播一次，之后才进 loop。
     // 猎鹰千兆蓄力 = f0 起手一次 → f1/f2 循环（空中 f4 → f5/f6）。
     private int _gigaPoseIntroFrames;
+    // 【v203】当前覆盖帧是否为 Zero 手炮 buster：只有它需要在覆盖期内随状态切换动作组。
+    private bool _genmuBusterPoseActive;
+    private string _genmuBusterGroup;
 
     /// <summary>
     /// 用 X5 Shin Messenkou 的 body_01~11 覆盖人物身体帧（一次性播完停末帧）。
@@ -4507,6 +4573,8 @@ public sealed class HeroVisualController : MonoBehaviour
         _gigaPoseHoldFrame = -1;
         _gigaPoseLoopStart = -1;
         _gigaPoseLoopCount = 0;
+        _genmuBusterPoseActive = false;
+        _genmuBusterGroup = null;
         GigaBodyFrameIndex = -1;
         _comboFramesTimer = 0f;
         _attackPoseTimer = 0f;
@@ -4564,6 +4632,33 @@ public sealed class HeroVisualController : MonoBehaviour
         float fps = Mathf.Max(1f, TuningConfig.Values.genmuBodyFps);
         StartGigaPose(frames, null, fps, 0f);
         _log?.LogInfo($"[GENMU] enkouzan pose frames={frames.Length} fps={fps:0.0}");
+    }
+
+    /// <summary>
+    /// 【v199 幻梦零 buster 独立动作模组】按当前姿态播 MMIF 338.png「ゼロ動作2」的 shoot 帧。
+    /// 与光剑互不干扰：只借用 StartGigaPose 的一次性覆盖帧窗口，播完自然回到移动/待机，
+    /// 不碰剑光层、不改任何近战判定。帧率用 genmuBodyFps(30) 对齐原版 frameCount300=10。
+    /// </summary>
+    public void FireGenmuBuster(string group)
+    {
+        if (string.IsNullOrEmpty(group)) group = "stand_buster";
+        var frames = BakedSpriteSheet.GetGenmuBusterFrames(group);
+        if (frames == null || frames.Length == 0)
+        {
+            _log?.LogWarning($"[GENMU-BUSTER] no frames for group={group}");
+            return;
+        }
+        float fps = Mathf.Max(1f, TuningConfig.Values.genmuBodyFps);
+        // 【v201】覆盖窗口至少撑满一次射击间隔（jump_loop 仅 2 帧=0.067s），
+        // 一次性动画播完停在末帧伸炮姿势，按住连发期间不再频繁闪回普通动作。
+        float hold = Mathf.Max(frames.Length / fps,
+                               Mathf.Max(0.12f, TuningConfig.Values.genmuBusterInterval));
+        StartGigaPose(frames, null, fps, hold);
+        // 【v203】标记为 buster 覆盖：LateUpdate 每帧按当前状态重选动作组，
+        // 且覆盖结束续上移动相位，杜绝状态切换时的上一动作帧残留。
+        _genmuBusterPoseActive = true;
+        _genmuBusterGroup = group;
+        _log?.LogDebug($"[GENMU-BUSTER] pose group={group} frames={frames.Length} fps={fps:0.0} hold={hold:0.00}");
     }
 
     // 【v33】灵丝升腾覆盖帧：sprite 已由 SilkAscentController 旋转好，这里不碰人偶 transform。

@@ -1,0 +1,140 @@
+{
+  "source": {
+    "sheet": "_diag/mmif_research/decrypted/img/064.png",
+    "imageList": {
+      "id": 64,
+      "name": "渦弾",
+      "horzDivCount": 3,
+      "vertDivCount": 3
+    },
+    "animation": {
+      "id": 242,
+      "name": "渦弾",
+      "originX": 0,
+      "originY": 16
+    },
+    "object": {
+      "id": 320,
+      "name": "渦弾",
+      "minAttack": 5,
+      "maxAttack": 5,
+      "collideWithTile": false
+    },
+    "se": 179,
+    "tile_size": [
+      71,
+      32
+    ],
+    "tile_grid": [
+      3,
+      3
+    ],
+    "naming": "行优先 f00..f08；motion1 発射=indices [0,1,2,3,4,5,5]，motion2 渦弾(飞行)=indices [6,7,8]"
+  },
+  "motions": {
+    "1_発射": [
+      {
+        "tile": [
+          0,
+          0
+        ],
+        "file": "00.png",
+        "frameIndex": 0,
+        "frameCount300": 10,
+        "durationSec": 0.0333
+      },
+      {
+        "tile": [
+          1,
+          0
+        ],
+        "file": "01.png",
+        "frameIndex": 1,
+        "frameCount300": 15,
+        "durationSec": 0.05
+      },
+      {
+        "tile": [
+          2,
+          0
+        ],
+        "file": "02.png",
+        "frameIndex": 2,
+        "frameCount300": 15,
+        "durationSec": 0.05
+      },
+      {
+        "tile": [
+          0,
+          1
+        ],
+        "file": "03.png",
+        "frameIndex": 3,
+        "frameCount300": 5,
+        "durationSec": 0.0167
+      },
+      {
+        "tile": [
+          1,
+          1
+        ],
+        "file": "04.png",
+        "frameIndex": 4,
+        "frameCount300": 5,
+        "durationSec": 0.0167
+      },
+      {
+        "tile": [
+          2,
+          1
+        ],
+        "file": "05.png",
+        "frameIndex": 5,
+        "frameCount300": 10,
+        "durationSec": 0.0333
+      },
+      {
+        "tile": [
+          2,
+          1
+        ],
+        "file": "05.png",
+        "frameIndex": 5,
+        "frameCount300": 10,
+        "durationSec": 0.0333
+      }
+    ],
+    "2_渦弾": [
+      {
+        "tile": [
+          0,
+          2
+        ],
+        "file": "06.png",
+        "frameIndex": 6,
+        "frameCount300": 10,
+        "durationSec": 0.0333
+      },
+      {
+        "tile": [
+          1,
+          2
+        ],
+        "file": "07.png",
+        "frameIndex": 7,
+        "frameCount300": 10,
+        "durationSec": 0.0333
+      },
+      {
+        "tile": [
+          2,
+          2
+        ],
+        "file": "08.png",
+        "frameIndex": 8,
+        "frameCount300": 10,
+        "durationSec": 0.0333
+      }
+    ]
+  }
+}

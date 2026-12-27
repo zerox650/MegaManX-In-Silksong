@@ -182,6 +182,10 @@ public sealed class MegaDashController : MonoBehaviour
     // 上升状态判定：cs.inUpdraft(上升气流) && cs.jumping(宿主跳跃标志)。
     private bool _windRiding;
     private bool _wasWindRiding;
+    // 【v193】真正的上升气流才清冲刺动量：cs.inUpdraft 或 brollyControl 的 Updraft FSM。
+    // cs.inWindRegion 仅代表场景/触发体积标记（场景 isWindy 会直接 AddWind），
+    // 不能作为清动量的依据，否则无可见风场处冲刺跳会被瞬间降速。
+    private bool _realUpdraftRide;
     // 记录已重置过 air moves 的风场段，避免上升期间每帧重复重置。
     private bool _windAirResetDone;
     private bool _wasInAirflow;
@@ -325,8 +329,22 @@ public sealed class MegaDashController : MonoBehaviour
         public SpriteRenderer Renderer;
         public float Life;
         public Color[] Palette;
+        public Sprite SourceSprite;   // 生成时的人物身体帧，用于 tracking 同步判断
+        public CharacterId Character; // 原版 switch_character() 会清空旧角色的残影
+        public bool FollowParent;     // v190：挂在角色视觉父节点下自动跟随平移
+        public int Mode;              // v191：0=原地拖尾+收拢(v189)，1=子节点跟随(v190)
     }
     private readonly List<Ghost> _ghosts = new List<Ghost>();
+    // 【v190】按时间节流生成（原版每 4 物理帧 ≈ 0.06s @60fps），
+    // 取代 v188 的「每 4 渲染帧」：144fps 下旧节流 0.028s 一个会堆 5~6 个糊成一团。
+    private float _ghostSpawnClock;
+    // 【v191】仅模式 0（原地拖尾）在冲刺/高速停止时收拢到人物身上
+    private bool _ghostConverging;
+    // 原版 Par_Ghost_Type_2.tscn shader：COLOR.rgb = hit_color.rgb (2.5 过曝白)，
+    // COLOR.a = texture(TEXTURE,UV).a；modulate 再乘三色数组与 alpha。
+    // Unity SpriteRenderer.color 只能乘算，故 CPU 侧按源帧 alpha 生成纯白剪影缓存。
+    private static readonly Dictionary<Sprite, Sprite> _silhouetteCache = new Dictionary<Sprite, Sprite>();
+    private const float GhostHitBrightness = 2.5f;
     // 【实时调参】残影生存秒数（默认 0.15 = 源码 Timer 0.05s × 3 色）
     private static float GhostLifetime => TuningConfig.Values.ghostLifetime;
     // 源码 spawn_ghost() :1187-1197 的三色循环；X 深蓝，Zero 暗红。
@@ -438,6 +456,10 @@ public sealed class MegaDashController : MonoBehaviour
         // 【两套浮空独立判据】brolly 浮空走 Float/Inflate；风场浮空走 Updraft，互不冲突。
         _floating = (cs != null && cs.floating) || heroFloating || umbrellaFloating;
         _windFloating = IsUpdraftStateName(brollyState);
+        // 【v193】仅在宿主明确进入上升气流（EnterUpdraft → cs.inUpdraft）或
+        // brollyControl 处于 Updraft FSM 时，才把「按跳」视为需要清动量的乘风上升。
+        // 仅 cs.inWindRegion（场景 isWindy / 不可见 WindRegion 静态计数）不清动量。
+        _realUpdraftRide = cs != null && cs.jumping && (cs.inUpdraft || _windFloating);
         // 诊断降噪：把易变字段量化成 key，只有变化（或距上次 3s 心跳）才打印。
         // 之前每 0.25s 无条件打一条，静止时把过门诊断全淹没了。
         {
@@ -445,6 +467,8 @@ public sealed class MegaDashController : MonoBehaviour
             string key = $"cs={(cs != null && cs.floating)} hero={heroFloating} {umbrellaDiag} " +
                          $"brolly={_floating}(on={FloatSlowOn}) " +
                          $"windUpdraft={_windFloating}(on={WindFloatSlowOn}) " +
+                         $"updraft={(cs != null && cs.inUpdraft)} " +
+                         $"windReg={(cs != null && cs.inWindRegion)} " +
                          $"suppressed={HighSpeedSuppressed} " +
                          $"phase={Phase} dashJump={_isDashJumping} vx={diagVx:0.0}";
             if (key != _lastFloatDiagKey || Time.unscaledTime >= _floatDiagNext)
@@ -652,11 +676,10 @@ public sealed class MegaDashController : MonoBehaviour
             // 这时立刻起跳本会退化成普通跳。0.12s 内仍认作冲刺跳，保住"短冲刺+跳"。
             bool dashJumpGrace = Time.unscaledTime - _lastDashEndTime < 0.12f
                                  && cs != null && !cs.recoiling && !cs.dead;
-            // 【2026-12-03 风场减速时机修正】只有"进入风场且点跳跃进入上升状态"
-            // （_windRiding = inUpdraft/inWindRegion && cs.jumping）才清冲刺动量；
-            // 只进风场不跳 → 仍按 X6 原版保持高速，不再一进风场就减速。
-            // 上升沿同时重置二段跳/空中冲刺（对齐丝之歌 ResetAirMoves 原生逻辑）。
-            if (input.JumpPressed && _windRiding && (IsDashing || _isDashJumping))
+            // 【v193】只有真正进入上升气流（cs.inUpdraft / Updraft FSM）并按跳才清冲刺动量；
+            // 仅 cs.inWindRegion 为真的场景级/不可见风区标记不再吞掉冲刺跳高速。
+            // windRideStarted（下方）仍按原判据重置二段跳/空冲，丝之歌原生机制不变。
+            if (input.JumpPressed && _realUpdraftRide && (IsDashing || _isDashJumping))
             {
                 if (IsDashing) EndDash();
                 _isDashJumping = false;
@@ -664,7 +687,8 @@ public sealed class MegaDashController : MonoBehaviour
                 _carrySpeed = 0f;
                 _desiredVel.x = curVel.x;      // 交还宿主乘风输入，不再注入高速
                 _lastDashEndTime = Time.unscaledTime;
-                _log?.LogDebug("[MMX][WINDdiag] jump->wind riding: dash carry cleared (no throw)");
+                _log?.LogDebug($"[MMX][WINDdiag] jump->real updraft: dash carry cleared " +
+                               $"(updraft={cs.inUpdraft} brollyUpdraft={_windFloating} windReg={cs.inWindRegion})");
             }
             // 【2026-12-03 二次加速根治】冲刺跳每次离地只注入一次。空冲相位(AirDash)
             // 里的按跳是宿主二段跳，不再重算 carry；已注入过(_dashJumpLaunched)的
@@ -739,10 +763,15 @@ public sealed class MegaDashController : MonoBehaviour
                 if (hasDir) CancelToRun();
                 else BeginSkid();
             }
-            else if (Phase == MegaDashPhase.Skid && hasDir)
+            else if (Phase == MegaDashPhase.Skid &&
+                     (hasDir || input.JumpPressed || (cs != null && !cs.onGround)))
             {
                 // 收尾途中玩家重新给方向 → 立刻交还宿主，不再拖完 0.29s。
-                CancelToRun();
+                // 【v191】刹车中按跳/已离地也必须立刻结束 Skid：HeroVisualController
+                // 只要 Phase==Skid 就强制 Anim.DashSkid，且 FixedUpdate 持续写刹车减速，
+                // 于是"保持刹车的帧直接到空中"。此时不该注入冲刺跳动量，直接 EndDash。
+                if (hasDir) CancelToRun();
+                else EndDash();
             }
 
             // 【锁存消费】上升沿已经读过这一帧，清掉锁存；下一次按下会重新置位。
@@ -807,7 +836,7 @@ public sealed class MegaDashController : MonoBehaviour
                 // :427 (DashSpeed + max(dash_boost,0)) * (delta*66)
                 _desiredVel.x = _dir * (DashSpeedPx + Mathf.Max(0f, _boost))
                                 * PhysicsFactor * _unit;
-                if (++_physicsTicks % 4 == 0) SpawnGhost();
+                ++_physicsTicks;
                 break;
             case MegaDashPhase.AirDash:
                 // :375 AIRDASH STANDARD：x = DashSpeed * (delta*66)，不叠加 boost
@@ -826,23 +855,40 @@ public sealed class MegaDashController : MonoBehaviour
                 {
                     _desiredVel.x = _dir * DashSpeedPx * PhysicsFactor * _unit
                                     * TuningConfig.Values.airDashSpeedMul;
-                    if (++_physicsTicks % 4 == 0) SpawnGhost();
+                    ++_physicsTicks;
                 }
                 break;
             case MegaDashPhase.Skid:
                 // :411 x_velocity = lerp(x_velocity, 0, 0.3)
                 _desiredVel.x = Mathf.Lerp(_desiredVel.x, 0f, X6Data.DashSkidLerp);
-                if (++_physicsTicks % 4 == 0) SpawnGhost();
+                ++_physicsTicks;
                 break;
             default:
                 if (_isDashJumping)
                 {
+                    // 【v187】可选高速退出条件（默认全关 = X6 原版保持高速直到落地）：
+                    //   二段跳后退出高速 / 松开方向键后退出高速，满足任一即清高速动量、
+                    //   交还宿主水平控制（与浮空压制、丝之歌换向同一收口口径）。
+                    var cfg187 = TuningConfig.Values;
+                    var hero187 = HeroController.instance;
+                    bool exitByDoubleJump = cfg187.dashExitOnDoubleJump != 0
+                                            && hero187 != null && hero187.doubleJumped;
+                    bool exitByDirRelease = cfg187.dashExitOnDirectionRelease != 0
+                                            && input != null && Mathf.Abs(input.HorizontalInput) < 0.01f;
+                    if (exitByDoubleJump || exitByDirRelease)
+                    {
+                        _isDashJumping = false;
+                        _carrySpeed = 0f;
+                        _desiredVel.x = curVel.x;
+                        _log?.LogDebug($"[MMX][CARRYdiag] exit dash jump " +
+                                       $"(doubleJump={exitByDoubleJump} dirRelease={exitByDirRelease}) -> yield host");
+                    }
                     // 【2026-12-02 冲刺跳高速·真正根因修复】X6 原版 IsDashJumping
                     // = 持续满速直到落地（:72/:371/:573/:880），没有限时衰减。
                     // 方向锁定起跳方向（防"莫名后退"），速度用固定 _carrySpeed
                     // （不读 curVel，杜绝 carry 反馈累加=异常加速）。落地清标志由
                     // Update 开头的 onGround 分支负责（含起跳当帧 0.12s 宽限）。
-                    if (HighSpeedSuppressed)
+                    else if (HighSpeedSuppressed)
                     {
                         // 【2026-12-03 风场/浮空减速】只在"风场起跳上升 或 浮空"才
                         // 清动量交还宿主（避免满速与 updraft 叠加抛飞）。仅进入风场
@@ -906,6 +952,29 @@ public sealed class MegaDashController : MonoBehaviour
             if (Mathf.Abs(v.y) > 0.0001f)
                 _rb.linearVelocity = new Vector2(v.x, 0f);
         }
+        // 【v191】残影模式开关：0=原地拖尾+停后收拢(v189)，1=角色子节点跟随平移(v190/原版)。
+        // 模式 1 在刹车(Skid)时不再生成新残影，避免静止时贴身色块反复叠加造成"一直在闪"。
+        bool trailMode = TuningConfig.Values.dashGhostMode <= 0;
+        bool ghostActive = Phase == MegaDashPhase.Dashing
+                        || (trailMode && Phase == MegaDashPhase.Skid)
+                        || (Phase == MegaDashPhase.AirDash && !HighSpeedSuppressed)
+                        || _isDashJumping;
+        bool wasConverging = _ghostConverging;
+        _ghostConverging = trailMode && !ghostActive;
+        if (!wasConverging && _ghostConverging && _ghosts.Count > 0)
+            _log?.LogDebug($"[GHOSTdiag] converge start count={_ghosts.Count}");
+        // 【v190】对齐原版 4 物理帧（60fps ≈ 0.06s）节流、最多 3 个同屏
+        // （对应 Timer 0.05s × 3 档色），避免高帧率下堆成一团糊影。
+        if (ghostActive)
+        {
+            _ghostSpawnClock += Time.deltaTime;
+            if (_ghostSpawnClock >= 0.06f)
+            {
+                _ghostSpawnClock = 0f;
+                if (_ghosts.Count < 3) SpawnGhost();
+            }
+        }
+        else _ghostSpawnClock = 0.06f;   // 下次起冲首帧立刻生成一个
         UpdateJet();
         UpdateGhosts();
     }
@@ -1209,13 +1278,9 @@ public sealed class MegaDashController : MonoBehaviour
             _rb.linearVelocity = new Vector2(0f, v.y);
         }
         StopJet();
-        // 【2026-12-01 行走斩"矩形内多个横躺人偶"根因】旧代码只在 ResetState /
-        // ClearTransientFx 清残影，EndDash 不清。冲刺中切到行走斩时，已生成的残影
-        // 在 UpdateGhosts 里把 sprite 同步成当前身体帧（横躺挥剑），多个残影叠在
-        // 一起 → 截图里"矩形里滚动播放多个错乱人形"。冲刺一结束立即清干净。
-        foreach (var g in _ghosts)
-            if (g.Renderer != null) Destroy(g.Renderer.gameObject);
-        _ghosts.Clear();
+        // 【v188 → v190】对齐原版：end_dash() 不销毁 $Player_ghost 子节点，残影作为
+        // 角色子节点跟随平移，按 0.15s 寿命三档色淡出后销毁。
+        // 只有 ResetState（过场/切场景）、换人、dashAfterimageEnabled 热关才清残影。
     }
 
     /// <summary>唯一的速度写入点（自己 FixedUpdate，执行顺序 10000 晚于宿主）。</summary>
@@ -1425,16 +1490,10 @@ public sealed class MegaDashController : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// 非冲刺招式（行走斩/攀墙斩/普通射击）触发时，清掉上一次冲刺遗留的
-    /// 残影/尾焰对象。旧代码只在 EndDash 清，冲刺刚结束时立刻攻击会有 0.15s
-    /// 残留。Dash_slash 是冲刺中的招式，不调用本方法。
-    /// 【纠错】用户截图里的黄色椭圆是 Zero spin 剑光帧（正常攻击内容），
-    /// 与这里清理的尾焰/残影对象无关，本方法不会误伤它。
-    /// </summary>
-    /// <summary>【2026-12-04 天星击】Nova 起手时调用：立刻停掉冲刺相位与残影，
+    /// <summary>【2026-12-04 天星击】Nova 起手时调用：立刻停掉冲刺相位与尾焰，
     /// 防止冲刺状态机的 LateUpdate/FixedUpdate 在 Nova 飞行段抢占水平速度。
-    /// 与 CancelForDownSlash 同款思路，但不写 _isDashJumping（Nova 自己管收尾动量）。</summary>
+    /// 与 CancelForDownSlash 同款思路，但不写 _isDashJumping（Nova 自己管收尾动量）。
+    /// 【v188 → v190】ClearTransientFx 只停尾焰，残影保留并按原版跟随平移淡出。</summary>
     public void CancelForNovaStrike()
     {
         Phase = MegaDashPhase.None;
@@ -1458,12 +1517,10 @@ public sealed class MegaDashController : MonoBehaviour
         }
     }
 
+    /// <summary>【v188 → v190】非冲刺招式触发时只停尾焰；残影按原版继续跟随平移淡出，不再瞬间清空。</summary>
     public void ClearTransientFx()
     {
         StopJet();
-        foreach (var g in _ghosts)
-            if (g.Renderer != null) Destroy(g.Renderer.gameObject);
-        _ghosts.Clear();
     }
 
     private void StartJet()
@@ -1537,39 +1594,112 @@ public sealed class MegaDashController : MonoBehaviour
         _jetRenderer.color = Color.white;
     }
 
+    /// <summary>
+    /// 【v188】按源帧 alpha 生成纯白剪影并缓存，对应原版 shader
+    /// COLOR.rgb = hit_color.rgb(2.5) / COLOR.a = texture(TEXTURE,UV).a。
+    /// 残影因此只有角色轮廓 + 半透明单色，没有任何人物贴图细节；
+    /// 最终颜色由 SpriteRenderer.color 决定。
+    /// </summary>
+    private static Sprite GetSilhouette(Sprite src)
+    {
+        if (src == null) return null;
+        Sprite cached;
+        if (_silhouetteCache.TryGetValue(src, out cached) && cached != null) return cached;
+        var tex = src.texture;
+        var r = src.rect;
+        if (tex == null || !tex.isReadable || r.width < 1f || r.height < 1f) return src;
+        int x = Mathf.RoundToInt(r.x), y = Mathf.RoundToInt(r.y);
+        int w = Mathf.RoundToInt(r.width), h = Mathf.RoundToInt(r.height);
+        Color[] px;
+        try { px = tex.GetPixels(x, y, w, h); }
+        catch { return src; }
+        for (int i = 0; i < px.Length; i++)
+        {
+            px[i].r = 1f; px[i].g = 1f; px[i].b = 1f;   // 抹掉 RGB 细节，只留 alpha 轮廓
+        }
+        var silTex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+        {
+            wrapMode = tex.wrapMode,
+            // 【v190】Point 过滤保留纯色轮廓锐利边缘，避免 Bilinear 造成「糊成一团」
+            filterMode = FilterMode.Point
+        };
+        silTex.SetPixels(px);
+        silTex.Apply(true, false);
+        // 【v189 根因修复】Sprite.pivot getter 返回【像素坐标】，Sprite.Create 的 pivot
+        // 参数要【归一化 0~1】（与 BakedSpriteSheet.cs:2179-2185 同款历史坑）。
+        // v188 直接把 src.pivot 传给 Sprite.Create → pivot 被放大 w/h 倍（数千像素），
+        // 残影在日志里正常 spawn=silhouette，实际全被甩出画面外，屏幕上一个都看不到。
+        Vector2 normPivot = new Vector2(src.pivot.x / Mathf.Max(1f, r.width),
+                                        src.pivot.y / Mathf.Max(1f, r.height));
+        var sil = Sprite.Create(silTex, new Rect(0f, 0f, w, h), normPivot,
+                                src.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        _silhouetteCache[src] = sil;
+        return sil;
+    }
+
+    private static Color GhostTint(Color c, float alpha)
+    {
+        return new Color(Mathf.Clamp01(c.r * GhostHitBrightness),
+                         Mathf.Clamp01(c.g * GhostHitBrightness),
+                         Mathf.Clamp01(c.b * GhostHitBrightness),
+                         alpha);
+    }
+
     private void SpawnGhost()
     {
         // 【v101】残影总开关：0=完全不生成，已存在的下一帧清掉。
         if (TuningConfig.Values.dashAfterimageEnabled <= 0) return;
         var visual = HeroVisualController.Instance;
         if (visual == null || visual.BodyRenderer == null) return;
-        var ghostSprite = visual.DashGhostSprite ?? visual.BodyRenderer.sprite;
+        // 【v188】对齐原版 Particle_ghost_type_2.gd:_process 的 tracking：
+        // animation/frame/rotation 直接跟随 ent_sprite，即残影动作帧 = 人物当前动作帧。
+        // 纯色剪影已抹掉贴图细节，攻击帧不会再把残影变成"横躺人偶碎片"。
+        var srcSprite = visual.BodyRenderer.sprite;
+        var ghostSprite = GetSilhouette(srcSprite);
         if (ghostSprite == null) return;
         var go = new GameObject("MegaMan Dash Ghost");
         var r = go.AddComponent<SpriteRenderer>();
         r.sprite = ghostSprite;
-        // 【v101 → v102】残影被建筑挡住的根因：sortingOrder = 人物 -1 掉到建筑后。
-        // v101 改成同层同 order 是对的，但 Z 写成 -0.002（更靠近相机）→ 残影盖在人偶前面，
-        // 多个半透明复制叠在身上，看起来像重影/模糊，和 X 原版"身后拖影"完全不同。
-        // v102：同 sortingOrder 保留（仍在建筑前），Z 改为人物 +0.002（更远离相机），
-        // 于是残影稳定在人偶身后，正是原版 spawn_ghost 的视觉语义。
-        r.sortingLayerID = visual.BodyRenderer.sortingLayerID;
-        r.sortingOrder = visual.BodyRenderer.sortingOrder;
-        // 源码 spawn_ghost(): 每个残影自带完整 3 色数组，每 0.05s 换一色，
-        // alpha = color.a - (0.1*i + 0.5)（源码 Particle_ghost_type_2.gd:22-27）。
-        // 旧实现每个残影只用 1 个固定色 + 淡蓝 0.4，既没有换色也太亮（用户截图铁证）。
+        var body = visual.BodyRenderer;
+        int mode = TuningConfig.Values.dashGhostMode;
+        if (mode != 0 && mode != 1) mode = 0;
+        // 【v192】排序回「与人物同级 + Z 深度分前后」：
+        // 原版 Godot 是 $Player_ghost 子节点 z_index=-1（在 ent_sprite 后面）；
+        // 项目铁律 HeroVisualController.cs:5627-5631 已实测 sortingOrder -1 会掉到建筑后，
+        // 而 v190 的 +1 又把色块顶到人物本体前面，v191 恢复 0.5 alpha 后冲刺/高速全程闪。
+        // 同 sortingOrder 保留（不被建筑/NPC 单独吞），用更远的 Z 让人物本体遮住贴身叠色。
+        r.sortingLayerID = body.sortingLayerID;
+        r.sortingOrder = body.sortingOrder;
+        // 源码 spawn_ghost(): 每 0.05s 换一色，alpha = 1 - (0.1*i + 0.5) = 0.5/0.4/0.3。
+        // 【v191】恢复原版浓度，不再用 v190 的 0.32/0.22/0.12 淡化版。
         Color[] palette = visual.Character == CharacterId.Zero ? ZeroGhostColors : XGhostColors;
-        r.color = new Color(palette[0].r, palette[0].g, palette[0].b, 0.5f);
-        // 【v102】相机在 -Z 侧：+0.002 = 比人偶更远 → 画在人偶身后；同 sortingOrder 保证不被建筑吞。
-        go.transform.position = visual.BodyRenderer.transform.position + new Vector3(0f, 0f, 0.002f);
-        // 【2026-12-02 残影朝向错误】人偶靠 _doll.transform.localScale.x 翻转
-        // （HeroVisualController:903），SpriteRenderer.flipX 恒 false。旧残影用
-        // Mathf.Abs(ws.x) 强制正向、UpdateGhosts 又读 src.flipX → 残影永远朝右，
-        // 向左冲刺时影子朝向错误。改为跟随人偶 localScale.x 的真实符号。
-        Vector3 ws = visual.BodyRenderer.transform.lossyScale;
-        float faceSign = ws.x >= 0f ? 1f : -1f;
-        go.transform.localScale = new Vector3(faceSign * Mathf.Abs(ws.x), Mathf.Abs(ws.y), 1f);
-        _ghosts.Add(new Ghost { Renderer = r, Life = GhostLifetime, Palette = palette });
+        r.color = GhostTint(palette[0], 0.5f);
+        var parent = body.transform.parent;
+        bool followParent = mode == 1 && parent != null;
+        if (followParent)
+        {
+            // 模式 1（v190/原版）：作为角色子节点，生成后跟随平移；Z+0.001 在人偶身后
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = body.transform.localPosition + new Vector3(0f, 0f, 0.001f);
+        }
+        else
+        {
+            // 模式 0（v189 对比项）：根级原地粒子，停冲/停高速后再快速收拢到人物身后
+            go.transform.position = body.transform.position + new Vector3(0f, 0f, 0.002f);
+        }
+        // 人偶靠 _doll.transform.localScale.x 翻转（flipX 恒 false），残影同步其局部缩放/朝向。
+        go.transform.localScale = body.transform.localScale;
+        _ghosts.Add(new Ghost { Renderer = r, Life = GhostLifetime, Palette = palette,
+                                SourceSprite = srcSprite, Character = visual.Character,
+                                FollowParent = followParent, Mode = mode });
+        _log?.LogDebug($"[GHOSTdiag] spawn on={TuningConfig.Values.dashAfterimageEnabled} " +
+                       $"mode={mode} " +
+                       $"src={(srcSprite != null ? srcSprite.name : "null")} " +
+                       $"sil={(ReferenceEquals(ghostSprite, srcSprite) ? "fallback" : "silhouette")} " +
+                       $"p=({ghostSprite.pivot.x:0.00},{ghostSprite.pivot.y:0.00}) " +
+                       $"child={followParent} " +
+                       $"color=({r.color.r:0.00},{r.color.g:0.00},{r.color.b:0.00},{r.color.a:0.00}) " +
+                       $"count={_ghosts.Count}");
     }
 
     private void UpdateGhosts()
@@ -1584,10 +1714,23 @@ public sealed class MegaDashController : MonoBehaviour
         }
         float dt = Time.deltaTime;
         var visual = HeroVisualController.Instance;
+        var body = visual != null ? visual.BodyRenderer : null;
+        var bodyParent = body != null ? body.transform.parent : null;
+        Vector3 trailTargetPos = body != null
+            ? body.transform.position + new Vector3(0f, 0f, 0.002f)
+            : Vector3.zero;
+        // 模式 0 停冲/停高速后快速收拢到人物身上（v189 效果，供对比）
+        float convergeK = 1f - Mathf.Exp(-22f * dt);
         for (int i = _ghosts.Count - 1; i >= 0; i--)
         {
             var g = _ghosts[i];
-            if (g.Renderer == null) { _ghosts.RemoveAt(i); continue; }
+            // 对齐原版 switch_character()：换人后旧角色残影立刻清掉
+            if (g.Renderer == null || (visual != null && g.Character != visual.Character))
+            {
+                if (g.Renderer != null) Destroy(g.Renderer.gameObject);
+                _ghosts.RemoveAt(i);
+                continue;
+            }
             g.Life -= dt;
             if (g.Life <= 0f)
             {
@@ -1596,27 +1739,40 @@ public sealed class MegaDashController : MonoBehaviour
             }
             else
             {
-                // 【2026-12-01 行走斩"矩形内多个横躺人偶滚动"根因·第2处】
-                // 旧代码把残影 sprite 每帧同步成 BodyRenderer.sprite —— 那正是
-                // 攻击覆盖帧（run_slash 的横躺挥剑）。于是冲刺中切行走斩时，
-                // 3 个残影全变成横躺人偶叠在一起，随帧推进"滚动"。
-                // DashGhostSprite 的注释本身就警告过绝不能用攻击帧；这里改为
-                // 跟随 DashGhostSprite（Run/Jump/Fall/Idle 基础帧），与生成时一致。
-                if (visual != null && visual.BodyRenderer != null)
+                Sprite live = body != null ? body.sprite : null;
+                if (live != null && !ReferenceEquals(g.SourceSprite, live))
                 {
-                    // 【2026-12-06 入口上方空冲"模糊抖动"根治】残影是粒子：
-                    // 原版 spawn_ghost() 在生成点留下一个 sprite 原地淡出，
-                    // 绝不能每帧把它同步到人物位置。旧代码每帧写 position，
-                    // 3~6 个半透明残影永远叠在人物身上 → 实机就是"模糊抖动/重影"。
-                    // 这里只修 sprite（防攻击帧混入），位置和朝向都保持生成瞬间的值。
-                    var baseSprite = visual.DashGhostSprite;
-                    if (baseSprite != null && g.Renderer.sprite != baseSprite)
-                        g.Renderer.sprite = baseSprite;
+                    g.SourceSprite = live;
+                    g.Renderer.sprite = GetSilhouette(live);
+                }
+                // 【v191】按生成时的模式分支：0=原地拖尾+停后快速收拢；1=子节点跟随平移。
+                if (g.Mode == 0)
+                {
+                    if (_ghostConverging && body != null)
+                    {
+                        var p = g.Renderer.transform.position;
+                        g.Renderer.transform.position = Vector3.Lerp(p, trailTargetPos, convergeK);
+                    }
+                }
+                else if (body != null)
+                {
+                    if (g.FollowParent)
+                    {
+                        if (bodyParent != null && g.Renderer.transform.parent != bodyParent)
+                        {
+                            g.Renderer.transform.SetParent(bodyParent, false);
+                            g.Renderer.transform.localPosition =
+                                body.transform.localPosition + new Vector3(0f, 0f, 0.001f);
+                        }
+                        g.Renderer.transform.localScale = body.transform.localScale;
+                    }
+                    else g.Renderer.transform.position =
+                        body.transform.position + new Vector3(0f, 0f, 0.001f);
                 }
                 int ci = Mathf.Clamp(Mathf.FloorToInt((GhostLifetime - g.Life) / 0.05f), 0, 2);
                 Color c = g.Palette[ci];
-                float a = Mathf.Clamp01(1f - 0.1f * ci - 0.5f);
-                g.Renderer.color = new Color(c.r, c.g, c.b, a);
+                float a = Mathf.Clamp01(1f - 0.1f * ci - 0.5f);   // 0.5 / 0.4 / 0.3 原版浓度
+                g.Renderer.color = GhostTint(c, a);
             }
         }
     }

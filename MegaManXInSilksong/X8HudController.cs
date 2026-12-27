@@ -101,7 +101,14 @@ public sealed class X8HudController : MonoBehaviour
         // 【2026-12-07 主菜单残留根治】非游玩态（主菜单=1/加载=2）必须恢复原生 HUD 并停用 X8 HUD：
         // 退出存档回主菜单后 Takeover 仍为 true，旧逻辑只看 Takeover → X8 血条继续绘制、
         // HudCanvas 一直被隐藏。现在与所有 mod 输入统一走 MegaManXPlugin.InGameplay()。
+        // 【v195】Journal/角色面板/设置页打开时 GameState 仍是游玩态，OnGUI 的 X8 血条
+        // 不会跟着菜单暗幕一起变暗（OnGUI 在 Canvas 之后绘制），所以 OnGUI 里直接停画。
+        // ★但绝不能在这里调用 RestoreNative()：那会触发 AttachOriHudFsm（Slide Out IN /
+        // Globalise on / 480 个 renderer 恢复）把原生血条交还大黄蜂，关面板又 Detach 一次，
+        // 反复抖动 FSM 与 HealthSpecialHealIndicator 状态 → 某一格血永久发光。
+        // 菜单期间保持接管态 HUD 状态冻结，只停 X8 绘制；回到主菜单/加载态才真正 RestoreNative。
         if (!MegaManXPlugin.InGameplay()) { RestoreNative(); return; }
+        if (MegaManXPlugin.MenuBlocksGameplay()) return;
         var visual = HeroVisualController.Instance;
         bool takeover = visual != null && visual.Takeover;
         if (!takeover) { RestoreNative(); return; }
@@ -244,10 +251,51 @@ public sealed class X8HudController : MonoBehaviour
         _nativeHidden = true;
     }
 
+    // 【v195】原生血格的"特殊治疗指示"发光层（HealthSpecialHealIndicator）：
+    // 反编译 Assembly-CSharp.decompiled.cs:13604-13745 证实每个血格挂一个，
+    // 由私有 isUp + OnUpdateEvent() 决定 meshRenderer.enabled（Warrior/Witch 治疗上限预览）。
+    // 接管期我们把它的 renderer 压成 false，但组件内部 isUp 可能仍为 true；
+    // 交还时按旧缓存恢复 enabled=true 后，游戏不会再触发 OnUpdateEvent →
+    // 那一格（用户截图为左起第 5 格）永久发白光。切换回大黄蜂时强制按当前血量重算。
+    private static readonly System.Reflection.FieldInfo _healIndIsUp =
+        typeof(HealthSpecialHealIndicator).GetField("isUp",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+    private static readonly System.Reflection.FieldInfo _healIndMesh =
+        typeof(HealthSpecialHealIndicator).GetField("meshRenderer",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+    private static readonly System.Reflection.MethodInfo _healIndUpdate =
+        typeof(HealthSpecialHealIndicator).GetMethod("OnUpdateEvent",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+    private void ResetSpecialHealIndicators()
+    {
+        int total = 0, keptOn = 0;
+        for (int r = 0; r < _nativeHealthRoots.Count; r++)
+        {
+            var root = _nativeHealthRoots[r];
+            if (root == null) continue;
+            var inds = root.GetComponentsInChildren<HealthSpecialHealIndicator>(true);
+            for (int i = 0; i < inds.Length; i++)
+            {
+                var ind = inds[i];
+                if (ind == null) continue;
+                total++;
+                var mr = _healIndMesh?.GetValue(ind) as MeshRenderer;
+                if (mr != null) mr.enabled = false;
+                _healIndIsUp?.SetValue(ind, false);
+                _healIndUpdate?.Invoke(ind, null);   // ShouldBeUp=true 会自行 enabled=true + 播 upAnim
+                if (mr != null && mr.enabled) keptOn++;
+            }
+        }
+        if (total > 0)
+            _log?.LogInfo($"[X8HUD] v195 heal indicators reset total={total} keptOn={keptOn}");
+    }
+
     private void RestoreNative()
     {
         // 【v53】HudCanvas 全程 active，无需 SetActive(true)；只需让 Slide Out /
         // Globalise 干净滑入、Counters Parent 挂回原位并复位相对定位。
+        bool wasHidden = _nativeHidden;
         _nativeHudCanvasHidden = false;
         if (_oriHudFsmDetached) AttachOriHudFsm();
         int savedOn = 0, savedOff = 0;
@@ -266,6 +314,8 @@ public sealed class X8HudController : MonoBehaviour
         if (savedOn + savedOff > 0)
             _log?.LogInfo($"[X8HUD] v162 restore saved={savedOn + savedOff} on={savedOn} off={savedOff}");
         _nativeHidden = false;
+        // 只在真正从接管隐藏态交还时重算特殊治疗指示，避免非接管期每帧扫描。
+        if (wasHidden) ResetSpecialHealIndicators();
         // 缓存锚点保留（同一局分辨率不变，下次接管直接用），不清。
     }
 
@@ -410,6 +460,7 @@ public sealed class X8HudController : MonoBehaviour
     {
         if (!_ready || TuningConfig.Values.x8HudEnabled == 0) return;
         if (!MegaManXPlugin.InGameplay()) return;   // 主菜单/加载期不画 X8 血条
+        if (MegaManXPlugin.MenuBlocksGameplay()) return;   // v194：人物面板/设置/Journal 打开时不画
         var visual = HeroVisualController.Instance;
         if (visual == null || !visual.Takeover) return;
 

@@ -43,6 +43,11 @@ public static class AudioManager
     // 【2026-12-07 用户实测确认】X5 猎鹰甲飞行循环音（两个版本都确认，可调 variant 切换）。
     public const string FalconFlightLoop    = "falcon_flight_loop";     // XC_COM_31_LOOP
     public const string FalconFlightLoopNew = "falcon_flight_loop_new"; // XC_NEW_COM_1031_LOOP
+    // 【2026-12-27 v197】猎鹰甲千兆攻击音：X6 se_pl01_PG02_ID09（pl01/Zero，2.215s）
+    public const string FalconGiga = "falcon_giga";
+    // 【2026-12-27 v202 用户实听确认】Zero 手炮音效：X6 pl01 的 PG01_ID00（0.56s）；
+    // 幻梦零 buster 用本条，不再借用 X 的 x_buster。
+    public const string ZeroBuster = "zero_buster";
     // 【2026-12-07 用户实测确认】PL_OUT=人物阵亡；x_05_01/04=X 受击；
     // voice_char_x4 VO_PL01 ID00/01=Zero 受击，ID10=Zero 特殊攻击角色语音；
     // boss_z_PG08_ID03=Zero 特殊武器音（MMXL2 X5 boss_zero）。
@@ -78,6 +83,9 @@ public static class AudioManager
     private static int _loopEndSample = -1;
     private static readonly Dictionary<string, AudioClip> Clips =
         new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
+    // 【v201】每个 clip 的响度最高点时刻（10ms RMS 窗，秒），用于把音效波峰对齐动作释放帧。
+    private static readonly Dictionary<string, float> PeakOffsets =
+        new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>总音量倍率（0~1），运行时可调。</summary>
     public static float Volume = DefaultVolume;
@@ -139,9 +147,34 @@ public static class AudioManager
             var clip = AudioClip.Create(key, samples, 1, SampleRate, false);
             clip.SetData(data, 0);
             Clips[key] = clip;
+            PeakOffsets[key] = ComputePeakOffset(data, SampleRate);
             loaded++;
         }
-        _log?.LogInfo($"AudioManager init: {loaded} clips loaded (embedded PCM).");
+        float gigaPeak = PeakOffsets.TryGetValue(FalconGiga, out var gp) ? gp : -1f;
+        _log?.LogInfo($"AudioManager init: {loaded} clips loaded (embedded PCM). {FalconGiga} peak={gigaPeak:0.000}s");
+    }
+
+    /// <summary>10ms RMS 窗求音效响度最高点时刻；空/静音返回 0。</summary>
+    private static float ComputePeakOffset(float[] data, int rate)
+    {
+        if (data == null || data.Length == 0) return 0f;
+        int win = Mathf.Max(1, rate / 100); // 10ms
+        float best = -1f;
+        int bestIdx = 0;
+        for (int i = 0; i + win <= data.Length; i += win)
+        {
+            float sum = 0f;
+            for (int k = i; k < i + win; k++) sum += data[k] * data[k];
+            if (sum > best) { best = sum; bestIdx = i; }
+        }
+        return bestIdx / (float)rate;
+    }
+
+    /// <summary>【v201】返回指定音效的响度峰值时刻（秒），未知音效回退 0。</summary>
+    public static float ClipPeakOffsetSeconds(string name)
+    {
+        float v;
+        return PeakOffsets.TryGetValue(name, out v) ? v : 0f;
     }
 
     /// <summary>播放音效；name 不存在时静默忽略（不影响游戏逻辑）。</summary>

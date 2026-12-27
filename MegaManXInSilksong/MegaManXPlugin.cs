@@ -204,6 +204,9 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         // 【2026-12-21 幻梦零】按 2 进入状态：回血耗能/伤害规则/招式分派由它驱动。
         var genmu = host.AddComponent<GenmuStateController>();
         genmu.Initialize(Log);
+        // 【v199】幻梦零 buster 独立动作模组：状态期间按「缚丝」射击（338.png + 064.png）。
+        var genmuBuster = host.AddComponent<GenmuBusterController>();
+        genmuBuster.Initialize(Log);
 
         // Code Red 交接式切换：状态切换后同步更新绘制角色
         HeroSwitchService.Instance.OnCharacterSwitch += OnCharacterSwitch;

@@ -228,6 +228,36 @@ internal static class Patch_SuppressCanThrowTool
 }
 
 /// <summary>
+/// 【v199】幻梦零 buster 接管「缚丝」键：状态期间 CanBind() 恒 false，
+/// 避免按压 Cast 同时触发原生缚丝（非幻梦零态完全放行，剧情/大黄蜂不受影响）。
+/// 反编译 HeroController.decompiled.cs:58818 public bool CanBind()。
+/// </summary>
+[HarmonyPatch]
+internal static class Patch_SuppressBindWhileGenmuBuster
+{
+    static System.Reflection.MethodBase TargetMethod()
+    {
+        var t = AccessTools.TypeByName("HeroController");
+        return t != null ? AccessTools.Method(t, "CanBind", System.Type.EmptyTypes) : null;
+    }
+
+    [HarmonyPrefix]
+    static bool Prefix(ref bool __result)
+    {
+        if (MegaManXPlugin.ModEnabled
+            && TuningConfig.Values != null
+            && TuningConfig.Values.genmuBusterEnabled > 0
+            && GenmuStateController.Active
+            && HeroVisualController.ActiveTakeover)
+        {
+            __result = false;
+            return false;
+        }
+        return true;
+    }
+}
+
+/// <summary>
 /// 【蓄力重叠根因】丝之歌原生"长按攻击键 = NailCharge 蓄力斩"仍会触发，
 /// 与 X 的 buster 蓄力同时出现（用户实机"蓄力攻击和丝之歌重叠"）。
 /// 接管期间 CanNailCharge() 恒返回 false，宿主不会进入原生蓄力状态/特效。
@@ -2828,6 +2858,7 @@ internal static class CombatPatchInstaller
             // 【v185】仅屏蔽 QuickCast（技能/工具）的宿主投掷链；Cast（缚丝）走原生逻辑
             typeof(Patch_SuppressThrowTool),
             typeof(Patch_SuppressCanThrowTool),
+            typeof(Patch_SuppressBindWhileGenmuBuster),   // 【v199】幻梦零 buster 占用「缚丝」时屏蔽原生 CanBind
             typeof(Patch_SuppressVanillaNailCharge),
             typeof(Patch_AirDashNoGravity),
             typeof(Patch_WallSlideSpeed),

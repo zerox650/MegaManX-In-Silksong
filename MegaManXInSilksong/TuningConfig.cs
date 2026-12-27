@@ -123,8 +123,14 @@ namespace MegaManXInSilksong
         public float ghostLifetime = 0.15f;
         [Tooltip("【v101】高速移动/冲刺残影总开关。1=开启（默认）；0=完全关闭并清除已有残影，可用于遮挡严重时的临时回避")]
         public int dashAfterimageEnabled = 1;
+        [Tooltip("【v191】残影模式：0=原地拖尾+停止后快速收拢到人物再淡出(v189效果，默认)；1=作为角色子节点跟随平移+0.15s淡出(v190/原版Godot效果)")]
+        public int dashGhostMode = 0;
         [Tooltip("冲刺跳空中换向模式：0=X6原版(换向后保持高速直到落地)；1=丝之歌(换向后速度降下来交还宿主)。默认0")]
         public int dashJumpSteerMode = 0;
+        [Tooltip("【v187】二段跳后退出冲刺高速：1=触发二段跳时立刻清高速动量、交还宿主水平控制；0=X6原版(保持高速直到落地，默认)")]
+        public int dashExitOnDoubleJump = 0;
+        [Tooltip("【v187】松开方向键后退出冲刺高速：1=无水平输入时立刻清高速动量、交还宿主水平控制；0=X6原版(保持高速直到落地，默认)")]
+        public int dashExitOnDirectionRelease = 0;
         [Tooltip("冲刺输入缓冲秒数：pogo命中时按冲刺，若刷新晚到N帧，锁存保留这段时间等刷新兑现。默认0.15s")]
         public float dashInputBufferSec = 0.15f;
 
@@ -331,6 +337,8 @@ namespace MegaManXInSilksong
         public float falconGigaChargeSeconds = 0.8f;
         [Tooltip("猎鹰甲千兆攻击动作帧率（蓄力/释放两帧循环）。默认20")]
         public float falconGigaFps = 20f;
+        [Tooltip("【v201】千兆音效波峰对齐释放后再额外微调的帧数（默认0；对齐由 AudioManager.ClipPeakOffsetSeconds 自动算）")]
+        public int falconGigaSfxDelayFrames = 0;
         [Tooltip("猎鹰甲千兆攻击第N物理帧解锁移动（无敌不缩短）。默认7")]
         public int falconGigaUnlockFrame = 7;
         [Tooltip("【X5 Spear Storm】千兆攻击针雨开关：发动时全屏上下随机飞出针状弹、多段命中。1=开启")]
@@ -442,6 +450,8 @@ namespace MegaManXInSilksong
         public float hostBodyHeightOverride = 1.5f;
         [Tooltip("【v51】人偶视觉口径身高基准（世界单位）。<=0=跟随真实碰撞盒高度（DLC后约2.079，与宿主大黄蜂同款大小）；>0=手动钉住。与判定口径 hostBodyHeightOverride 分离：视觉恢复原大小，判定不回退隔空打怪。若觉得人偶过大/过小，填具体数值即可，无需重编译。")]
         public float visualBodyHeightOverride = -1f;
+        [Tooltip("【v205/v1.0.4】整体人物视觉放大倍率（1.0=原大小；实测约1.2合适，默认先保持1.0）。只乘在人偶本体/炮口/视觉特效/残影的视觉口径，碰撞盒与近战判定仍走 CharacterScale 不变，实时生效。")]
+        public float heroVisualScaleMul = 1.0f;
         [Tooltip("近战判定盒整体缩放（1.0=源码逐帧 extents）")]
         public float meleeHitboxScale = 1.0f;
         [Tooltip("【v100】Zero 地面横向三段斩判定盒专用缩放（只作用 Saber_1/2/3 与 Air_slash_land；不动 Dash_slash/下劈/升龙斩/Air_slash）。默认1.30=比X6原判定略长，修复用户实测横向范围偏短")]
@@ -731,6 +741,15 @@ namespace MegaManXInSilksong
         public float genmuGigaWaveHitHeight = 24.0f;
         [Tooltip("上加特效攻击释放期间锁输入/悬停的物理帧数（默认36≈0.72s覆盖21帧pose，期间不被其他输入打断）")]
         public int genmuGigaControlLockFrames = 36;
+        // ===== 【v199】幻梦零 buster 独立动作模组（按「缚丝」射击，338.png + 064.png）=====
+        [Tooltip("幻梦零 buster 开关：1=按缚丝射击 0=关闭（恢复原生缚丝）")]
+        public int genmuBusterEnabled = 1;
+        [Tooltip("幻梦零 buster 炮弹伤害（默认18）")]
+        public int genmuBusterDamage = 54;
+        [Tooltip("幻梦零 buster 炮弹飞行速度（默认36）")]
+        public float genmuBusterSpeed = 36f;
+        [Tooltip("幻梦零 buster 最小射击间隔秒（默认0.22，对齐立ちバスター5帧≈0.333s的连射节奏）")]
+        public float genmuBusterInterval = 0.22f;
         [Tooltip("幻梦零气焰动画帧速（默认20fps=每帧0.05秒）")]
         public float genmuAuraFps = 20f;
         [Tooltip("幻梦零【站立】气焰Y像素偏移（默认44=内容贴脚底；站立帧内容贴图片底）")]
@@ -1211,6 +1230,21 @@ namespace MegaManXInSilksong
                 // 【v101】旧 tuning.json 缺该键时 JsonUtility 填 0，会把残影误关；显式写 0 仍可关闭。
                 if (rawJson.IndexOf("dashAfterimageEnabled", System.StringComparison.Ordinal) < 0)
                     loaded.dashAfterimageEnabled = 1;
+                // 【v191】旧 JSON 缺键填 0，正好等于默认模式 0（原地拖尾+收拢）。
+                if (rawJson.IndexOf("dashGhostMode", System.StringComparison.Ordinal) < 0)
+                    loaded.dashGhostMode = 0;
+                // 【v199】新增幻梦零 buster 旋钮：旧 JSON 缺键时 JsonUtility 填 0，
+                // 会把开关误关 / 速度归零，缺键必须补默认值（显式写 0 仍可关闭/调整）。
+                if (rawJson.IndexOf("genmuBusterEnabled", System.StringComparison.Ordinal) < 0)
+                    loaded.genmuBusterEnabled = 1;
+                if (loaded.genmuBusterDamage <= 0) loaded.genmuBusterDamage = 54;
+                if (loaded.genmuBusterSpeed <= 0f) loaded.genmuBusterSpeed = 36f;
+                if (loaded.genmuBusterInterval <= 0f) loaded.genmuBusterInterval = 0.22f;
+                // 【v187】高速退出条件新增旋钮：旧 JSON 缺键填 0，正好等于 X6 原版默认行为。
+                if (rawJson.IndexOf("dashExitOnDoubleJump", System.StringComparison.Ordinal) < 0)
+                    loaded.dashExitOnDoubleJump = 0;
+                if (rawJson.IndexOf("dashExitOnDirectionRelease", System.StringComparison.Ordinal) < 0)
+                    loaded.dashExitOnDirectionRelease = 0;
                 // 【v104】旧 tuning.json 缺该键时 JsonUtility 填 0 会误把水体穿透关掉；显式写 0 仍可关闭。
                 if (rawJson.IndexOf("projectileSoftWaterPassthrough", System.StringComparison.Ordinal) < 0)
                     loaded.projectileSoftWaterPassthrough = 1;
@@ -1234,6 +1268,11 @@ namespace MegaManXInSilksong
                 // 缺键必须补 1.5（DLC 前的正确身高基准）；显式写 -1 才是"跟随真实碰撞盒"。
                 if (rawJson.IndexOf("hostBodyHeightOverride", System.StringComparison.Ordinal) < 0)
                     loaded.hostBodyHeightOverride = 1.5f;
+                // 【v205/v1.0.4】旧 JSON 缺 heroVisualScaleMul 键时 JsonUtility 填 0，
+                // 0 会被 Mathf.Max(0.1f, ...) 夹成 0.1 让人偶缩成极小；缺键必须补默认 1.0。
+                if (rawJson.IndexOf("heroVisualScaleMul", System.StringComparison.Ordinal) < 0)
+                    loaded.heroVisualScaleMul = 1.0f;
+                if (loaded.heroVisualScaleMul <= 0f) loaded.heroVisualScaleMul = 1.0f;
                 // 【v98】Air_slash 剑光对齐：旧 JSON 缺键时 JsonUtility 填 0 会覆盖源码默认值，
                 // 导致工作台调出的 (7,-14) 失效；仅当 JSON 文本完全没有这两个键时补默认值。
                 // Y 用文本判定而不能用 <=0（默认 -14 本身就是负数）。
@@ -1378,6 +1417,9 @@ namespace MegaManXInSilksong
                 if (loaded.falconGigaDuration <= 0f) loaded.falconGigaDuration = 1.6f;
                 if (loaded.falconGigaChargeSeconds <= 0f) loaded.falconGigaChargeSeconds = 0.8f;
                 if (loaded.falconGigaFps <= 0f) loaded.falconGigaFps = 20f;
+                // 【v201】波峰自动对齐释放，缺键回退 0 帧额外微调。
+                if (rawJson.IndexOf("falconGigaSfxDelayFrames", System.StringComparison.Ordinal) < 0)
+                    loaded.falconGigaSfxDelayFrames = 0;
                 if (loaded.falconGigaUnlockFrame <= 0) loaded.falconGigaUnlockFrame = 7;
                 if (rawJson.IndexOf("falconGigaSpearStorm", System.StringComparison.Ordinal) < 0)
                     loaded.falconGigaSpearStorm = 1;
