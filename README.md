@@ -5,7 +5,7 @@
 把《洛克人 X》系列的角色、盔甲与战斗系统搬进《空洞骑士：丝之歌》的 BepInEx 5 Mod。
 以《洛克人 X6 / Code Red》的逐帧判定与动画数据为基准，自研投射物、近战判定、能量与拼刀系统，并在原生存档与场景流程下接管大黄蜂。
 
-> 当前版本：**v1.0.4**（对应 `Releases/MegaManXInSilksong-v1.0.4.zip`）
+> 当前版本：**v1.0.5**（对应 `Releases/MegaManXInSilksong-v1.0.5.zip`）
 
 > [!WARNING]
 > **重要提醒：关键剧情（例如第一章开头和牢狱剧情等）请用大黄蜂过。** 目前本 Mod 尚未完成剧情适配，在关键剧情中保持洛克人 / Zero 接管状态可能会出现 BUG。
@@ -35,13 +35,13 @@
   - 命中回能：X **+5** / Zero **+2** / 终极甲 **+1**（原生下劈命中敌人同样生效）；草、器物、尖刺与非玩家伤害不回能。
   - 主要耗能：换甲 **10**、终极甲切换 **50**（门槛 >80）、猎鹰千兆 **10**、影甲円光輪 **10**、Zero 必杀 **10**、裸 X 天星击 **50**、护盾接触 **1**、进入幻梦零 **50**。
   - 能量上限、消耗与回能数值均可在 `tuning.json` 中调整。
-- **设置**：安装 ModMenu 时自动接入 ModMenu；未安装时自动注入**游戏原生 Options → MegaManX 设置**滚动菜单（伤害设置 / 功能开关 / 键位设置 / 能量设置 / 法术免疫怪处理），效果与 ModMenu 完全一致，无需 F8 或前置 Mod。
+- **设置**：统一使用**游戏原生 Options → MegaManX 设置**滚动菜单（伤害设置 / 功能开关 / 键位设置 / 能量设置 / 法术免疫怪处理 / 高速移动等）；无论是否安装 ModMenu 都只有这一套完整入口，无需 F8 或前置 Mod。「功能开关」里新增「诊断日志」，打开后本 Mod 日志会写入 `BepInEx/LogOutput.log`（每次启动覆盖，供排查问题使用）。
 - **存在彩蛋**：游戏内藏有彩蛋，等待玩家自行发现。
 
 ## 安装
 
 1. 安装 BepInEx 5（Silksong 1.0.30000 对应版本）。
-2. 解压 `Releases/MegaManXInSilksong-v1.0.4.zip`，将其中 `BepInEx/plugins/megamanx-insilksong/` 整个目录复制到游戏根目录对应位置：
+2. 解压 `Releases/MegaManXInSilksong-v1.0.5.zip`，将其中 `BepInEx/plugins/megamanx-insilksong/` 整个目录复制到游戏根目录对应位置：
    ```
    <Silksong>/BepInEx/plugins/megamanx-insilksong/
      ├── MegaManXInSilksong.dll
@@ -80,6 +80,12 @@ dotnet build MegaManXInSilksong/MegaManXInSilksong.csproj -c Release -p:SkipCopy
 - `assets/baked/**/*.png` 与 `assets/audio/*.raw` 作为嵌入资源编入 DLL；改动 PNG 后必须重新编译。
 
 ## 版本记录
+
+### v1.0.5
+- 菜单统一与收敛：无论是否安装 ModMenu，均只使用唯一完整的「选项 → MegaManX 设置」原生菜单（含键位设置 / 升龙设置等全部页面），消除菜单混乱、缺按键与开发开关外露；安装 ModMenu 时不再自动生成重复的配置页。
+- 修复标题主菜单进入「MEGAMANX 设置」时可能整页空白的问题（过渡淡入被打断后自动补满显示，并清理残留来源页），ESC 退出与返回栈收口更稳。
+- 新增「诊断日志」开关（选项 → MegaManX 设置 → 功能开关）：正式包开启即时生效、无需重启，本 Mod 日志写入 `BepInEx/LogOutput.log`；默认关闭，不影响正常游玩。日志文件每次启动覆盖，不会持续累计。
+- Release DLL SHA256：`bdb0f77faa87ebc7b0952e04ecd4b82a78702fb09936f264cb9f79a1069dda1d`
 
 ### v1.0.4
 - 新增「人物视觉大小(%)」设定（选项 → MegaManX 设置，50%~250%，默认 100%）：等比放大人偶、炮口、子弹与特效，碰撞盒与近战判定保持不变，实时生效。

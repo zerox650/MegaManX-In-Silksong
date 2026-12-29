@@ -21,8 +21,9 @@ namespace MegaManXInSilksong;
 /// 插进原生 Options 菜单，点开后是与 ModMenu 版完全一致的四页设置（伤害/功能/能量/法术免疫）。
 /// 控件全部克隆游戏原生 MenuButton / MenuOptionHorizontal，导航、返回、手柄/键盘均走原生机制。
 ///
-/// 去重：只要 ModMenu 已安装（插件目录存在其 DLL 或程序集已加载），本类不注入任何入口，
-/// 设置页完全交给 ModMenuSettings，避免 Options 里出现两个入口造成重叠。
+/// 【v207】无论是否安装 ModMenu，本类始终注入唯一的原生 Options → MegaManX 设置入口：
+/// ModMenu 自带的插件 Config 自动页已通过 [ModMenuIgnore] 屏蔽，本 mod 不再注册
+/// 简化版 ModMenu 页，避免两套入口混乱与「键位设置/升龙设置」等页面缺失。
 /// </summary>
 public static class NativeSettingsMenu
 {
@@ -254,6 +255,25 @@ public static class NativeSettingsMenu
             var cur = _screens.TryGetValue(_stack.Peek(), out var cs) ? cs : null;
             if (cur == null || cur.gameObject == null || !cur.gameObject.activeInHierarchy)
                 ForceCloseAll("当前设置页已隐藏");
+            else
+            {
+                // 【v209】标题主菜单态下 ShowMenu/HideMenu 淡入协程被打断时，新页 active=true
+                // 但停在 BuildScreen 设的 alpha=0，表现为「点进去整页空白只剩光标」。
+                // 不依赖过渡协程是否跑完，下一帧直接补满 alpha/interactable 完成自愈。
+                var cg = cur.GetComponent<CanvasGroup>();
+                if (cg != null && (cg.alpha < 0.99f || !cg.interactable))
+                {
+                    _log?.LogWarning($"[NativeSettings] 空白页自愈 page={cur.name} alpha={cg.alpha} interactable={cg.interactable}");
+                    EnsureVisible(cur);
+                    // HideMenu 若被同一异常打断，补隐藏来源 Options，防止两页叠加。
+                    var ui = UIManager.instance;
+                    var stale = _baseScreen != null && _baseScreen != cur ? _baseScreen : null;
+                    if (stale == null && ui != null && ui.optionsMenuScreen != null && ui.optionsMenuScreen != cur)
+                        stale = ui.optionsMenuScreen;
+                    if (stale != null && stale.gameObject != null && stale.gameObject.activeInHierarchy)
+                        stale.gameObject.SetActive(false);
+                }
+            }
         }
         // 【v151/v170】设置页栈残留清理：用户从设置页直接退回主菜单/读档/切场景时
         // TransitionBack 协程可能没跑完，_stack 永久非空 → UIGoBack 被永久劫持，
@@ -447,11 +467,18 @@ public static class NativeSettingsMenu
         catch (Exception e) { _log?.LogWarning($"[NativeSettings] EnsureOptionsEntry: {e.Message}"); }
     }
 
-    /// <summary>ModMenu 是否存在：以插件目录文件为准，避免加载顺序导致误判。</summary>
+    /// <summary>
+    /// 【v207】无论是否安装 ModMenu 都统一走原生 Options 完整设置页
+    /// （ModMenu 自动 Config 页已由 [ModMenuIgnore] 屏蔽，本 mod 不再注册 ModMenu 页）。
+    /// 保留本方法以兼容既有调用点，恒返回 false。
+    /// </summary>
     private static bool? _modMenuInstalledCache;
+    /// <summary>【v207】恒屏蔽 ModMenu 分流，统一原生 Options 入口（非 const 以避免不可达代码警告）。</summary>
+    private static readonly bool _alwaysUseNativeEntry = true;
 
     private static bool ModMenuInstalled()
     {
+        if (_alwaysUseNativeEntry) return false;
         if (ForceNative) return false;
         if (_modMenuInstalledCache.HasValue) return _modMenuInstalledCache.Value;
         bool found = false;
@@ -1019,6 +1046,12 @@ public static class NativeSettingsMenu
                 AddToggleRow(tc, "双死切回大黄蜂", () => TuningConfig.Values.deathReturnHornetOnBothDown, x => TuningConfig.Values.deathReturnHornetOnBothDown = x, tg);
                 AddToggleRow(tc, "对话自动换回大黄蜂", () => TuningConfig.Values.dialogueAutoRevertHornet, x => TuningConfig.Values.dialogueAutoRevertHornet = x, tg);
                 AddToggleRow(tc, "蒸汽只扣血不传送", () => TuningConfig.Values.steamDamageOnlyNoTeleport, x => TuningConfig.Values.steamDamageOnlyNoTeleport = x, tg);
+                // 【v210】诊断日志开关：正式包开启后立即把本 Mod 日志写入 BepInEx/LogOutput.log（重启覆盖）。
+#if RELEASE
+                AddToggleRow(tc, "诊断日志", () => MegaManXPlugin.DiagnosticLogging ? 1 : 0, x => MegaManXPlugin.DiagnosticLogging = x != 0, tg);
+#else
+                AddToggleRow(tc, "诊断日志(调试版恒开)", () => MegaManXPlugin.DiagnosticLogging ? 1 : 0, x => MegaManXPlugin.DiagnosticLogging = x != 0, tg);
+#endif
                 if (TuningConfig.Values.energyCheatUnlocked == 1)
                 {
                     AddLabelRow(tc, "★ 秘籍已开启");
@@ -1326,6 +1359,8 @@ public static class NativeSettingsMenu
         }
         finally
         {
+            // 【v209】最后一道保险：协程被未捕获异常打断时也不留 alpha=0 的空白页。
+            try { EnsureVisible(to); } catch { }
             ReleaseFadeLock(ui);
             _transitionBusy = Mathf.Max(0, _transitionBusy - 1);
         }

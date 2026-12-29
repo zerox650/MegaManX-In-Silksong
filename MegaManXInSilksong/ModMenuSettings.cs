@@ -22,6 +22,8 @@ public static class ModMenuSettings
 {
     private const string MODMENU_ID = "org.silksong-modding.modmenu";
     private static ManualLogSource _log;
+    /// <summary>【v207】统一走原生 Options 设置页，关闭 ModMenu 注册页。</summary>
+    private static readonly bool _registerModMenuPage = false;
     private static bool _registered;
     private static bool _probed;
     private static Assembly _asm;
@@ -158,6 +160,13 @@ public static class ModMenuSettings
 
     private static void TryRegister()
     {
+        // 【v207】统一设置入口：不再向 ModMenu 注册简化版 MegaManX 页。
+        // 原因：① ModMenu 会为所有插件自动生成 BepInEx Config 页（含本 mod 的
+        // FinalDiveOverride/FinalDiveDiag 等开发/过场开关），与注册页并存导致菜单混乱；
+        // ② 注册页是旧版副本，缺少「键位设置」「升龙设置」等页面，维护两套必然漂移。
+        // 现在无论是否安装 ModMenu，都只使用 NativeSettingsMenu 注入的原生
+        // Options → MegaManX 设置（完整且单一）；本类反射代码保留备查，永不注册。
+        if (!_registerModMenuPage) return;
         if (_registered) return;
         // 调试开关：强制原生入口时不注册 ModMenu 项，避免测试时出现两个入口
         try { if (TuningConfig.Values.settingsMenuForceNative == 1) return; } catch { }

@@ -1,3 +1,4 @@
+using System;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -6,6 +7,7 @@ using UnityEngine;
 
 namespace MegaManXInSilksong;
 
+[ModMenuIgnore]
 [BepInAutoPlugin(id: "io.github.zerox.megamanx-insilksong")]
 public partial class MegaManXPlugin : BaseUnityPlugin
 {
@@ -14,10 +16,33 @@ public partial class MegaManXPlugin : BaseUnityPlugin
     /// <summary>Mod 总开关（供 Harmony patch 快速判断）。</summary>
     public static bool ModEnabled { get; private set; }
 
-#if RELEASE
-    /// <summary>Release 包：彻底静默本 Mod 的 BepInEx 日志（不影响其他 Mod / 游戏日志）。</summary>
-    private static void ApplyReleaseLogFilter()
+    /// <summary>【v210】诊断日志开关：设置页与 cfg 共用；Release 下切换即时生效、无需重启。</summary>
+    private static ConfigEntry<bool> _diagnosticLoggingEntry;
+    public static bool DiagnosticLogging
     {
+        get => _diagnosticLoggingEntry != null && _diagnosticLoggingEntry.Value;
+        set
+        {
+            if (_diagnosticLoggingEntry == null) return;
+            _diagnosticLoggingEntry.Value = value;
+#if RELEASE
+            _diagnosticLogging = value;
+#endif
+            try { Instance?.Config.Save(); } catch { }
+            if (value) Log?.LogInfo("[NativeSettings] 诊断日志已开启（写入 BepInEx/LogOutput.log，下次启动覆盖）");
+        }
+    }
+
+#if RELEASE
+    /// <summary>
+    /// Release 包：默认静默本 Mod 的 BepInEx 日志（不影响其他 Mod / 游戏日志）。
+    /// 【v208】DiagnosticLogging=true 时放行，让玩家在正式发布包里也能直接抓 [NativeSettings] 等诊断日志。
+    /// </summary>
+    private static bool _diagnosticLogging;
+
+    private static void ApplyReleaseLogFilter(bool diagnosticLogging)
+    {
+        _diagnosticLogging = diagnosticLogging;
         try
         {
             var target = AccessTools.Method(typeof(ManualLogSource), nameof(ManualLogSource.Log));
@@ -31,7 +56,8 @@ public partial class MegaManXPlugin : BaseUnityPlugin
     {
         internal static bool Prefix(ManualLogSource __instance)
         {
-            return __instance.SourceName == null || !__instance.SourceName.Contains("MegaManXInSilksong");
+            return _diagnosticLogging || __instance.SourceName == null
+                   || !__instance.SourceName.Contains("MegaManXInSilksong");
         }
     }
 #endif
@@ -55,8 +81,13 @@ public partial class MegaManXPlugin : BaseUnityPlugin
     {
         Instance = this;
         Log = Logger;
+        // 【v208/v210】诊断日志：设置页「功能开关 → 诊断日志」与 cfg 同一入口，
+        // 正式包切换即时生效（无需重启）；Debug 构建始终输出本 Mod 日志。
+        _diagnosticLoggingEntry = Config.Bind("General", "DiagnosticLogging", false,
+            "Write MegaManXInSilksong diagnostic logs to BepInEx/LogOutput.log (for troubleshooting).");
 #if RELEASE
-        ApplyReleaseLogFilter();
+        _diagnosticLogging = _diagnosticLoggingEntry.Value;
+        ApplyReleaseLogFilter(_diagnosticLogging);
 #endif
 
         _enabled = Config.Bind("General", "Enabled", true,
@@ -607,3 +638,12 @@ public partial class MegaManXPlugin : BaseUnityPlugin
         }
     }
 }
+
+/// <summary>
+/// 【v207】ModMenu 按特性类型名（ModMenuIgnoreAttribute）识别忽略标记，无需引用 ModMenu.dll。
+/// 标在 MegaManXPlugin 上后，ModMenu 不再为本插件自动生成 BepInEx Config 菜单页，
+/// 从而避免 FinalDiveOverride / FinalDiveDiag 等开发/过场开关暴露到 Mod Options。
+/// 本 Mod 的设置统一由原生 Options → MegaManX 设置提供。
+/// </summary>
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = false)]
+public sealed class ModMenuIgnoreAttribute : Attribute { }
